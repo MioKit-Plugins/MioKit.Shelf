@@ -115,7 +115,7 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
 
     private static IReadOnlyList<ShelfItem> ReadText(string? text) =>
         !string.IsNullOrEmpty(text) ? [ShelfItem.FromText(text)] :
-            throw new InvalidOperationException("没有可暂存的文件、图片或纯文本。");
+            throw new InvalidOperationException("没有可暂存的文件、图片或纯文本。附件请先另存或解压。");
 
     public Task<IReadOnlyList<ShelfItem>> ReadSnapshotAsync(
         InvocationSnapshot? snapshot, bool selectedFiles, CancellationToken token = default)

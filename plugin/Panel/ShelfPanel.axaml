@@ -309,7 +309,7 @@
                 BorderThickness="2" CornerRadius="{DynamicResource ShadCornerRadiusLarge}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
                 <LucideIcon Kind="Inbox" Size="32" />
-                <TextBlock FontWeight="SemiBold" FontSize="16" Text="松开暂存" />
+                <TextBlock x:Name="DropMessage" FontWeight="SemiBold" FontSize="15" Text="松开暂存" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
         </Border>
     </Grid>

@@ -20,8 +20,13 @@ public partial class ShelfPanel
 
     private void DragOver(object? sender, DragEventArgs e)
     {
-        DropLayer.IsVisible = Accepts(e);
-        e.DragEffects = DropLayer.IsVisible ? DragDropEffects.Copy : DragDropEffects.None;
+        var accepted = Accepts(e);
+        var unsupported = !accepted && !BoardLayer.IsVisible && !PreviewPane.IsVisible &&
+                          Model is { Busy: false, Transfer.IsDragging: false };
+        DropLayer.IsVisible = accepted || unsupported;
+        DropMessage.Text = accepted ? "松开暂存" : e.DragEffects.HasFlag(DragDropEffects.Copy)
+            ? "缺少文件或正文，请先另存或解压" : "来源不允许复制，请先另存文件";
+        e.DragEffects = accepted ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 

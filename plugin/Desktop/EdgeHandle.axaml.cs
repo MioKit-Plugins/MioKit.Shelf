@@ -85,13 +85,15 @@ public partial class EdgeHandle : Window
     private void Over(object? sender, DragEventArgs e)
     {
         Highlight(Accepts(e));
+        if (!_active && _transfer is { IsDragging: false })
+            Counter.Text = e.DragEffects.HasFlag(DragDropEffects.Copy) ? "另存" : "受限";
         e.DragEffects = _active ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private void Highlight(bool active)
     {
-        if (active == _active) return;
+        if (active == _active) { UpdateLabel(); return; }
         _active = active;
         Surface.Classes.Set("active", active);
         Glyph.Kind = active ? LucideIconKind.ArrowDownToLine : LucideIconKind.Inbox;

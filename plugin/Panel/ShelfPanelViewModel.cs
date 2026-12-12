@@ -10,6 +10,7 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
 {
     private readonly ShelfSession _session;
     private Guid _boardId;
+    private readonly Dictionary<Guid, Task> _pendingByBoard = [];
     private readonly HashSet<Guid> _selected = [];
     private Guid? _anchor;
     private Guid? _cursor;
@@ -65,8 +66,9 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
     public int CursorIndex => IndexOf(_cursor);
     public string CopyLabel { get; private set; } = "";
     public string DragLabel { get; private set; } = "";
-    public string Status => Message.Length > 0 ? Message : HasSelection
-        ? $"已选择 {SelectedCount} 项" : $"{Rows.Count} 项  ·  {StorageHint}";
+    private string StatusSummary => Message.Length > 0 ? Message : HasSelection
+        ? $"已选择 {SelectedCount} 项" : $"{Rows.Count} 项";
+    public string Status => $"{StatusSummary}  ·  {StorageHint}";
     public bool HasAttachments { get; private set; }
     public bool CanUngroup { get; private set; }
     public bool CanGroup => SelectedCount > 1;
@@ -255,6 +257,33 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasMissing));
         OnPropertyChanged(nameof(CanExclude));
         OnPropertyChanged(nameof(Single));
+    }
+
+    // Start reading the provider immediately. Commit on the UI thread in input order,
+    // even when a large screenshot takes longer than the next text capture.
+    internal async Task<ShelfAddResult> CollectInOrderAsync(Task<IReadOnlyList<ShelfItem>> reading, CancellationToken token)
+    {
+        var board = Board;
+        var previous = _pendingByBoard.TryGetValue(board.Id, out var pending) ? pending : Task.CompletedTask;
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingByBoard[board.Id] = finished.Task;
+        try
+        {
+            await previous;
+            var items = await reading;
+            token.ThrowIfCancellationRequested();
+            if (!Boards.Contains(board))
+                throw new InvalidOperationException("原中转站已经关闭，未加入其他站。");
+            var result = board.Add(items, group: items.Count > 1);
+            if (Board == board) ShowAdded(result);
+            else Notify($"已暂存至「{board.Name}」");
+            return result;
+        }
+        finally
+        {
+            if (_pendingByBoard[board.Id] == finished.Task) _pendingByBoard.Remove(board.Id);
+            finished.SetResult();
+        }
     }
 
     public void ShowAdded(ShelfAddResult result)

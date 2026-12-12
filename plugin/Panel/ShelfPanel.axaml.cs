@@ -212,16 +212,11 @@ public partial class ShelfPanel : UserControl
 
     private Task CollectAsync(IDataTransfer? drop) => RunAsync(async (vm, owner, token) =>
     {
-        var board = vm.Board;
         // Snapshot the native data object synchronously, before this Drop event returns.
-        var items = drop == null
-            ? await vm.Transfer.ReadClipboardAsync(owner, token)
-            : await vm.Transfer.ReadDropAsync(drop, token);
-        token.ThrowIfCancellationRequested();
-        if (!vm.Boards.Contains(board)) return;
-        var result = board.Add(items, group: items.Count > 1);
-        if (vm.Board == board) vm.ShowAdded(result);
-        else vm.Notify($"已暂存至「{board.Name}」");
+        var reading = drop == null
+            ? vm.Transfer.ReadClipboardAsync(owner, token)
+            : vm.Transfer.ReadDropAsync(drop, token);
+        await vm.CollectInOrderAsync(reading, token);
     });
 
     private Task CopyAsync(IReadOnlyList<ShelfItem> items, TransferMode mode)

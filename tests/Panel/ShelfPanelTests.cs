@@ -269,6 +269,46 @@ public sealed class ShelfPanelTests
     }
 
     [AvaloniaFact]
+    public void UnsupportedDropGivesAnAlternativeWithoutCreatingAnItem()
+    {
+        using var app = new Fixture();
+        using var empty = new DataTransfer();
+        var point = new Point(100, 200);
+        foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver })
+            app.Window.DragDrop(point, step, empty, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.True(app.View.FindControl<Border>("DropLayer")!.IsVisible);
+        Assert.Contains("另存", app.View.FindControl<TextBlock>("DropMessage")!.Text);
+        app.Window.DragDrop(point, RawDragEventType.DragLeave, empty, DragDropEffects.None, RawInputModifiers.None);
+        Assert.False(app.View.FindControl<Border>("DropLayer")!.IsVisible);
+        Assert.Empty(app.Model.Rows);
+    }
+
+    [AvaloniaFact]
+    public void CancellingReorderOrLeavingDropTargetPreservesSelectionAndOrder()
+    {
+        using var app = new Fixture();
+        app.AddItems();
+        app.Model.SelectAll();
+        var ids = app.Model.Plan().Items.Select(i => i.Id).ToArray();
+        var grips = app.View.GetVisualDescendants().OfType<Border>().Where(b => b.Name == "Grip").ToArray();
+        var start = grips[0].TranslatePoint(new Point(10, 25), app.Window)!.Value;
+        var end = grips[2].TranslatePoint(new Point(10, 25), app.Window)!.Value;
+        app.Window.MouseDown(start, MouseButton.Left);
+        app.Window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        app.KeyStroke(Key.Escape);
+        app.Window.MouseUp(end, MouseButton.Left);
+        Assert.DoesNotContain(app.Model.Rows, row => row.MoveTarget);
+        Assert.Equal(ids, app.Model.Plan().Items.Select(i => i.Id));
+        using var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateText("取消这次放入"));
+        foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver, RawDragEventType.DragLeave })
+            app.Window.DragDrop(end, step, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.False(app.View.FindControl<Border>("DropLayer")!.IsVisible);
+        Assert.Equal(ids, app.Session.Current.Items.Select(i => i.Id));
+        Assert.Equal(ids, app.Model.Plan().Items.Select(i => i.Id));
+    }
+
+    [AvaloniaFact]
     public void ReorderHandleMovesExactlyOneEntry()
     {
         using var app = new Fixture();

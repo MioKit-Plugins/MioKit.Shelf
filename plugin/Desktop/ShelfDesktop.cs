@@ -284,14 +284,7 @@ internal sealed class ShelfDesktop
 
     private async Task CollectAsync(Task<IReadOnlyList<ShelfItem>> read, CancellationToken token)
     {
-        var board = Session.Current;
-        var items = await read;
-        token.ThrowIfCancellationRequested();
-        if (!Session.Boards.Contains(board))
-            throw new InvalidOperationException("原中转站已经关闭，未加入其他站。");
-        var result = board.Add(items, group: items.Count > 1);
-        if (Session.Current == board)
-            Model.ShowAdded(result);
+        var result = await Model.CollectInOrderAsync(read, token);
         _feedback(result.Added.Count > 0 ? $"已暂存 {result.Added.Count} 项" : "这些文件已在中转站", null);
     }
 
