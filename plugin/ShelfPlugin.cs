@@ -1,31 +1,55 @@
-namespace Shelf;
+using MioKit.Shelf.Host;
 
-public class ShelfPlugin : PluginBase
+namespace MioKit.Shelf;
+
+[EavType(ShelfConst.PluginTypeId)]
+public sealed class ShelfPlugin() : PluginBase(ShelfConst.PluginId), IPluginMainWindowFeature
 {
-    public ShelfPlugin() : base(ShelfConst.PluginId)
-    {
-        // 如需扩展基类预加载属性列表，在此用 spread 语法：
-        // PreloadPropertySource = [..PreloadPropertySource, MyExtension.PathProperty];
-    }
-
     public override Guid MioType => ShelfConst.PluginType;
 
-    /// <summary>
-    /// 在此加载搜索组子树。重写 EnsureSubTreeLoadedAsync 可集中管理多个子树加载。
-    /// </summary>
     protected override async Task StartCoreAsync(CancellationToken cancellationToken)
     {
-        // await EnsureTreeLoadedAsync<MySearchGroup>(MySearchGroup.GroupId);
-        await Task.CompletedTask;
+        var provider = Context.GetRequiredService<IMioDataProvider>();
+        var group = this.FindFirstDescendant<ShelfCommands>(item => item.Id == ShelfConst.GroupId);
+        if (group == null)
+        {
+            // SDK 1.3.2 expects an existing row when ensuring a subtree.
+            group = await provider.QueryObjectAsync<ShelfCommands>(ShelfConst.GroupId, true, true);
+            if (group == null)
+            {
+                group = new ShelfCommands(ShelfConst.GroupId);
+                group.SetName("悬浮中转站");
+                await provider.StoreAsync(group);
+            }
+            group.SetParent(this);
+        }
+        await EnsureTreeLoadedAsync<ShelfCommands>(ShelfConst.GroupId);
+
+        // Existing nodes retain their personal aliases, hotkeys and pin settings.
+        foreach (var spec in ShelfCommands.Catalog)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (group.FindFirstDescendant<ShelfCommand>(x => x.Id == spec.Id) != null)
+                continue;
+
+            var command = await provider.QueryObjectAsync<ShelfCommand>(spec.Id, true, true);
+            if (command == null)
+            {
+                command = new ShelfCommand(spec.Id);
+                command.SetName(spec.Name);
+                command.SetDescription(spec.Description);
+                command.SetAliasName([spec.Alias]);
+                await provider.StoreAsync(command);
+            }
+            command.SetParent(group);
+        }
     }
 
-    public override ValueTask<PluginDataCleanupPlan> CreateDataCleanupPlanAsync(
-        CancellationToken cancellationToken)
-    {
-        return ValueTask.FromResult(new PluginDataCleanupPlan
+    public void OpenPluginMainWindow() => Context.GetRequiredService<ShelfRuntime>().Open();
+
+    public override ValueTask<PluginDataCleanupPlan> CreateDataCleanupPlanAsync(CancellationToken cancellationToken)
+        => ValueTask.FromResult(new PluginDataCleanupPlan
         {
-            // 仅填写未挂在插件根节点下的额外持久化根 ID。
             AdditionalEavRootObjectIds = []
         });
-    }
 }

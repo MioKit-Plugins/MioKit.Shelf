@@ -5,7 +5,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using MioKit.Shelf.Domain;
 using MioKit.Shelf.Panel;
@@ -99,6 +101,7 @@ public sealed class ShelfPanelTests
         var drag = app.View.FindControl<Button>("DragButton")!;
         var cards = app.View.FindControl<ItemsControl>("Cards")!;
         Assert.Equal(5, app.Model.SelectedCount);
+        Assert.Equal("拖出 3 个附件", app.Model.DragLabel);
         Assert.True(copy.Bounds.Width > 80);
         Assert.True(drag.Bounds.Width > 80);
         var layout = (copy.Bounds, drag.Bounds, cards.Bounds);
@@ -108,6 +111,59 @@ public sealed class ShelfPanelTests
         app.Model.Notify("");
         app.Window.UpdateLayout();
         Assert.Equal(layout, (copy.Bounds, drag.Bounds, cards.Bounds));
+    }
+
+    [AvaloniaFact]
+    public void ThreeDigitMixedActionsFitAtMinimumWidth()
+    {
+        using var app = new Fixture(380, 340);
+        app.Session.Current.Add(Enumerable.Range(1, 888).Select(i => ShelfItem.FromPath($@"C:\Mocks\{i}.txt"))
+            .Concat(Enumerable.Range(1, 888).Select(i => ShelfItem.FromText($"备注 {i}"))));
+        app.Window.UpdateLayout();
+        app.KeyStroke(Key.A, RawInputModifiers.Control);
+        Assert.Equal("合并复制 888 段", app.Model.CopyLabel);
+        Assert.Equal("拖出附件 888", app.Model.DragLabel);
+        foreach (var name in new[] { "DragButton", "PrimaryButton" })
+        {
+            var button = app.View.FindControl<Button>(name)!;
+            var label = button.GetVisualDescendants().OfType<TextBlock>().Single();
+            var start = label.TranslatePoint(new Point(0, 0), button)!.Value;
+            var end = label.TranslatePoint(new Point(label.Bounds.Width, label.Bounds.Height), button)!.Value;
+            Assert.InRange(start.X, 0, button.Bounds.Width);
+            Assert.InRange(end.X, start.X + 60, button.Bounds.Width);
+            Assert.InRange(end.Y - start.Y, 11, button.Bounds.Height);
+        }
+    }
+
+    [AvaloniaFact]
+    public void ActiveTabNameAndCountContrastWithTheIndicatorInBothThemes()
+    {
+        using var app = new Fixture(380, 340);
+        app.AddItems();
+        foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            app.Window.RequestedThemeVariant = theme;
+            foreach (var category in app.Model.Categories)
+            {
+                app.Model.ShowFilter(category.Filter);
+                app.Window.UpdateLayout();
+                var button = app.View.GetVisualDescendants().OfType<Button>()
+                    .Single(b => b.DataContext == category);
+                var indicator = ((Grid)button.Parent!).Children.OfType<Border>().Single();
+                var labels = ((StackPanel)button.Content!).Children.OfType<TextBlock>().ToArray();
+                Assert.True(indicator.IsVisible);
+                Assert.Equal(category.Name, labels[0].Text);
+                Assert.Equal(category.Count.ToString(), labels[1].Text);
+                var background = Assert.IsAssignableFrom<ISolidColorBrush>(indicator.Background);
+                foreach (var text in labels)
+                {
+                    Assert.True(text.IsEffectivelyVisible && text.Bounds.Width > 0);
+                    var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(text.Foreground);
+                    Assert.NotEqual(background.Color, foreground.Color);
+                    Assert.Equal(byte.MaxValue, foreground.Color.A);
+                }
+            }
+        }
     }
 
     [AvaloniaFact]
@@ -149,6 +205,31 @@ public sealed class ShelfPanelTests
         app.Window.DragDrop(point, RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
         app.Window.DragDrop(point, RawDragEventType.Drop, data, DragDropEffects.Copy, RawInputModifiers.None);
         Assert.Equal("来自浏览器的文字", app.Model.Single?.Item.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task MultiFileDropIsGroupedAndCanBeSplitAgain()
+    {
+        using var app = new Fixture();
+        var dir = Directory.CreateTempSubdirectory("ShelfPanel-");
+        try
+        {
+            var paths = new[] { Path.Combine(dir.FullName, "a.txt"), Path.Combine(dir.FullName, "b.txt") };
+            foreach (var path in paths)
+                await File.WriteAllTextAsync(path, "demo", TestContext.Current.CancellationToken);
+            using var payload = await app.Model.Transfer.PrepareAsync(app.Window.StorageProvider,
+                paths.Select(path => ShelfItem.FromPath(path)).ToArray(), TransferMode.Attachments,
+                TestContext.Current.CancellationToken);
+            foreach (var step in new[] { RawDragEventType.DragEnter, RawDragEventType.DragOver, RawDragEventType.Drop })
+                app.Window.DragDrop(new Point(100, 200), step, payload, DragDropEffects.Copy, RawInputModifiers.None);
+            await app.Model.PendingTransfer;
+            Assert.Equal(2, app.Model.SelectedCount);
+            Assert.True(app.Model.CanUngroup);
+            app.Model.UngroupCommand.Execute(null);
+            Assert.All(app.Model.Rows, row => Assert.False(row.IsGrouped));
+            Assert.Equal(paths, app.Model.Rows.Select(r => r.Item.Path));
+        }
+        finally { dir.Delete(true); }
     }
 
     [AvaloniaFact]

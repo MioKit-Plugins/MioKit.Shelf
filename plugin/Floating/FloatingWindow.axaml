@@ -1,0 +1,100 @@
+<shad:ShadWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:shad="https://github.com/tiny-isle/Ti.Avalonia.Shadcn"
+                 xmlns:f="using:MioKit.Shelf.Floating"
+                 xmlns:d="using:MioKit.Shelf.Domain"
+                 xmlns:p="using:MioKit.Shelf.Panel"
+                 x:Class="MioKit.Shelf.Floating.FloatingWindow"
+                 x:DataType="f:FloatingCardModel" x:CompileBindings="True"
+                 CanPin="True" Topmost="True" Title="{Binding Title}"
+                 Width="390" Height="252" MinWidth="320" MinHeight="194"
+                 WindowStartupLocation="CenterScreen"
+                 Background="{DynamicResource ShadBackgroundBrush}"
+                 Foreground="{DynamicResource ShadForegroundBrush}">
+    <shad:ShadWindow.Styles>
+        <Style Selector="Button.cardIcon">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </shad:ShadWindow.Styles>
+    <Grid RowDefinitions="*,Auto" Margin="12,6,12,10" RowSpacing="8">
+        <ScrollViewer IsVisible="{Binding IsText}" Padding="4">
+            <SelectableTextBlock x:Name="Body" Text="{Binding Item.Text}" TextWrapping="Wrap"
+                                 FontSize="15" LineHeight="24" />
+        </ScrollViewer>
+
+        <Grid IsVisible="{Binding IsImage}" RowDefinitions="*,32" RowSpacing="4">
+            <Border x:Name="ImageHost" ClipToBounds="True"
+                    CornerRadius="{DynamicResource ShadCornerRadius}"
+                    Background="{DynamicResource ShadMutedBrush-50}">
+                <ScrollViewer x:Name="Viewport" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto">
+                    <p:ShelfImage x:Name="Photo" MaxEdge="4096" SourcePath="{Binding ImagePath}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" />
+                </ScrollViewer>
+            </Border>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding #Photo.Dimensions}" VerticalAlignment="Center"
+                           FontSize="12" Foreground="{DynamicResource ShadMutedForegroundBrush}"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                    <Button Classes="Ghost Sm cardIcon" Command="{Binding ZoomOutCommand}" ToolTip.Tip="缩小"
+                            AutomationProperties.Name="缩小"><LucideIcon Kind="Minus" Size="16" /></Button>
+                    <Button Classes="Ghost Sm" Command="{Binding FitCommand}" Width="70" ToolTip.Tip="适应窗口"
+                            Content="{Binding Zoom, StringFormat={}{0:P0}}" AutomationProperties.Name="适应窗口" />
+                    <Button Classes="Ghost Sm cardIcon" Command="{Binding ZoomInCommand}" ToolTip.Tip="放大"
+                            AutomationProperties.Name="放大"><LucideIcon Kind="Plus" Size="16" /></Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <ListBox IsVisible="{Binding IsFileList}" ItemsSource="{Binding Items}"
+                 Padding="0" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="文件清单">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="d:ShelfItem">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="3" Margin="0,3">
+                        <StackPanel Spacing="3" Background="Transparent" ToolTip.Tip="{Binding Path}"
+                                    PointerPressed="StartDrag" PointerMoved="MoveDrag" PointerReleased="EndDrag"
+                                    DoubleTapped="Reveal">
+                            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" FontSize="12"
+                                       Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="Ghost Sm cardIcon" Click="CopyOne" ToolTip.Tip="复制此文件"
+                                AutomationProperties.Name="复制此文件"><LucideIcon Kind="Copy" Size="15" /></Button>
+                        <Button Grid.Column="2" Classes="Ghost Sm cardIcon" Click="Reveal" ToolTip.Tip="在资源管理器中定位"
+                                AutomationProperties.Name="在资源管理器中定位"><LucideIcon Kind="FolderOpen" Size="15" /></Button>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto">
+            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource ShadMutedForegroundBrush}"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}" FontSize="12"
+                       Margin="0,0,0,6" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsEnabled="{Binding !Busy}">
+                <Border Background="{DynamicResource ShadMutedBrush-50}" Padding="9,5" Cursor="Hand"
+                        CornerRadius="{DynamicResource ShadCornerRadius}" ToolTip.Tip="按住并拖到目标窗口"
+                        PointerPressed="StartDrag" PointerMoved="MoveDrag" PointerReleased="EndDrag">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <LucideIcon Kind="GripVertical" Size="15" />
+                        <TextBlock Text="拖出" />
+                    </StackPanel>
+                </Border>
+                <Button Grid.Column="1" IsVisible="{Binding IsFileList}" Classes="Ghost Sm" Content="复制路径"
+                        HorizontalAlignment="Right" Click="CopyPaths" />
+                <Button Grid.Column="1" IsVisible="{Binding IsImage}" Classes="Ghost Sm" Content="另存为"
+                        HorizontalAlignment="Right" Click="SaveImage" />
+                <Button Grid.Column="2" Classes="Sm" Content="{Binding CopyLabel}" Click="Copy" />
+            </Grid>
+        </Grid>
+    </Grid>
+</shad:ShadWindow>

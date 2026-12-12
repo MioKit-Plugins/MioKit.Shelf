@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MioKit.Shelf.Desktop.EdgeHandle"
+        Title="中转站接收区" WindowDecorations="None" WindowStartupLocation="Manual"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        CanResize="False" CanMinimize="False" CanMaximize="False"
+        Background="{DynamicResource ShadBackgroundBrush}"
+        Width="44" Height="66" DragDrop.AllowDrop="True">
+    <Border x:Name="Surface" BorderThickness="1" BorderBrush="{DynamicResource ShadBorderBrush}"
+            Padding="4">
+        <Border.Styles>
+            <Style Selector="Border#Surface">
+                <Setter Property="Background" Value="{DynamicResource ShadCardBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadCardForegroundBrush}"/>
+            </Style>
+            <Style Selector="Border#Surface.active">
+                <Setter Property="Background" Value="{DynamicResource ShadPrimaryBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadPrimaryForegroundBrush}"/>
+            </Style>
+        </Border.Styles>
+        <StackPanel Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+            <LucideIcon Kind="Inbox" Size="20" HorizontalAlignment="Center" />
+            <TextBlock x:Name="Counter" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</Window>

@@ -20,7 +20,7 @@ public partial class ShelfPanel
         PreviewTitle.Text = row.Title;
         PreviewStatus.Text = row.Detail;
         PreviewStatus.IsVisible = !row.IsImage;
-        ToolTip.SetTip(PreviewStatus, row.Detail);
+        ToolTip.SetTip(PreviewStatus, row.DetailTip);
         ImageStatus.IsVisible = row.IsImage;
         Editor.IsVisible = !row.IsImage;
         Editor.IsUndoEnabled = false;

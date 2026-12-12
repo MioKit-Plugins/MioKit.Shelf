@@ -22,12 +22,8 @@
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Margin" Value="1,0" />
         </Style>
-        <Style Selector="Border.switch.active">
-            <Setter Property="Background" Value="{DynamicResource ShadCardBrush}" />
-            <Setter Property="BoxShadow" Value="{DynamicResource ShadShadowXs}" />
-        </Style>
-        <Style Selector="Button.tab.active">
-            <Setter Property="Foreground" Value="{DynamicResource ShadCardForegroundBrush}" />
+        <Style Selector="TextBlock.filterActive">
+            <Setter Property="Foreground" Value="{DynamicResource ShadForegroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Border.row">
@@ -105,16 +101,20 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="p:ShelfCategory">
-                            <Border Classes="switch" Classes.active="{Binding Active}" CornerRadius="{DynamicResource ShadCornerRadius}">
-                                <Button Classes="Ghost Sm tab" Classes.active="{Binding Active}"
+                            <Grid>
+                                <Border IsVisible="{Binding Active}" Background="{DynamicResource ShadCardBrush}"
+                                        CornerRadius="{DynamicResource ShadCornerRadius}" BoxShadow="{DynamicResource ShadShadowXs}" />
+                                <Button Classes="Ghost Sm tab"
                                         Command="{Binding $parent[p:ShelfPanel].((p:ShelfPanelViewModel)DataContext).ShowFilterCommand}"
                                         CommandParameter="{Binding Filter}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Count}" Opacity="0.7" FontSize="11" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" Classes="sub" Classes.filterActive="{Binding Active}"
+                                                   FontSize="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Count}" Classes="sub" Classes.filterActive="{Binding Active}"
+                                                   Opacity="0.75" FontSize="11" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                            </Border>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -166,7 +166,7 @@
                                                     <TextBlock Text="不可用" FontSize="11" Foreground="{DynamicResource ShadDangerForegroundBrush}" />
                                                 </Border>
                                                 <TextBlock Grid.Column="2" Classes="sub" Text="{Binding Detail}"
-                                                           ToolTip.Tip="{Binding Detail}" VerticalAlignment="Center" />
+                                                           ToolTip.Tip="{Binding DetailTip}" VerticalAlignment="Center" />
                                             </Grid>
                                         </Grid>
                                         <Button Grid.Column="3" Classes="Ghost IconXs tool" Click="PreviewRow"
@@ -232,7 +232,7 @@
                                 HorizontalAlignment="Stretch" IsVisible="{Binding HasSelection}" ToolTip.Tip="拖动取用，点击复制">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <LucideIcon Kind="Grip" Size="14" />
-                                <TextBlock Text="{Binding DragLabel}" />
+                                <TextBlock Text="{Binding DragLabel}" FontSize="13" />
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="3" Classes="Ghost IconSm" IsVisible="{Binding HasSelection}"

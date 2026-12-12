@@ -29,6 +29,7 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
     [ObservableProperty] private IReadOnlyList<ShelfRow> _rows = [];
     [ObservableProperty] private bool _restoreOnStartup;
     [ObservableProperty] private string _message = "";
+    public ShelfFilter CurrentFilter => Filter;
     private ShelfFilter Filter { get; set; }
     [ObservableProperty] private bool _busy;
 
@@ -109,7 +110,7 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
         var groups = Board.Items.Where(x => x.GroupId != null)
             .GroupBy(x => x.GroupId!.Value).ToDictionary(g => g.Key, g => g.Count());
         var previous = Rows.ToDictionary(x => x.Item.Id);
-        Rows = Board.Visible(Filter).Select(item =>
+        var rows = Board.Visible(Filter).Select(item =>
         {
             var count = item.GroupId is Guid groupId ? groups[groupId] : 0;
             return new ShelfRow(item, count)
@@ -117,7 +118,10 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
                 Unavailable = previous.TryGetValue(item.Id, out var old) && old.Unavailable
             };
         }).ToArray();
+        ShelfRow.DistinguishSources(rows);
+        Rows = rows;
         _selected.IntersectWith(Rows.Select(row => row.Item.Id));
+        OnPropertyChanged(nameof(CurrentFilter));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFiltered));
         OnPropertyChanged(nameof(EmptyTitle));
@@ -232,7 +236,12 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
             _ when Single?.IsImage == true => "复制图片",
             _ => "复制附件"
         };
-        DragLabel = HasAttachments ? $"拖出 {attachments} 项" : "拖出文字";
+        DragLabel = attachments switch
+        {
+            0 => "拖出文字",
+            < 100 => $"拖出 {attachments} 个附件",
+            _ => $"拖出附件 {attachments}"
+        };
         OnPropertyChanged(nameof(CopyLabel));
         OnPropertyChanged(nameof(DragLabel));
         OnPropertyChanged(nameof(SelectedCount));

@@ -19,6 +19,47 @@ public sealed class ShelfSelectionTests
     }
 
     [Fact]
+    public void IdenticalFileNamesExposeDifferentSourceFoldersAndFullPath()
+    {
+        using var vm = Create();
+        vm.Board.Clear();
+        vm.Board.Add([
+            ShelfItem.FromPath(@"C:\Projects\客户甲\归档\合同\方案.pdf"),
+            ShelfItem.FromPath(@"C:\Projects\客户乙\归档\合同\方案.pdf"),
+            ShelfItem.FromPath(@"D:\Downloads\收件箱\方案.pdf"),
+            ShelfItem.FromPath(@"D:\Downloads\Very long project title\素材\插图.png", isImage: true)
+        ]);
+
+        Assert.Contains("客户甲", vm.Rows[0].Detail);
+        Assert.Contains("客户乙", vm.Rows[1].Detail);
+        Assert.Contains("收件箱", vm.Rows[2].Detail);
+        Assert.EndsWith("素材", vm.Rows[3].Detail);
+        Assert.All(vm.Rows, row => Assert.Equal(row.Item.Path, row.DetailTip));
+        var labels = vm.Rows.ToDictionary(row => row.Item.Id, row => row.Detail);
+        vm.Move(vm.Rows[2], vm.Rows[0]);
+        Assert.All(vm.Rows, row => Assert.Equal(labels[row.Item.Id], row.Detail));
+    }
+
+    [Fact]
+    public void CachedImagesTakenInTheSameSecondHaveStableShortLabels()
+    {
+        using var vm = Create();
+        var first = new ShelfItem(Guid.Parse("df901c2c-4fea-42a3-a695-547ae13a2523"), ShelfKind.Image,
+            @"C:\cache\Screenshot-20261212-200431-e16da97546a54d91a56ffde056700e9d.png", null, true);
+        var second = new ShelfItem(Guid.Parse("ac188e16-8319-4fc7-8d52-9fcb34922510"), ShelfKind.Image,
+            @"C:\cache\Screenshot-20261212-200431-aa178049739c4452bad8d2333099a978.png", null, true);
+        vm.Board.Add([first, second]);
+        vm.ShowFilter(ShelfFilter.Images);
+        Assert.Equal(ShelfFilter.Images, vm.CurrentFilter);
+        Assert.Equal("截图 20:04:31 · df901", vm.Rows[^2].Title);
+        Assert.Equal("截图 20:04:31 · ac188", vm.Rows[^1].Title);
+        Assert.Contains("12 月 12 日", vm.Rows[^1].Detail);
+        Assert.DoesNotContain("cache", vm.Rows[^1].DetailTip);
+        vm.Refresh();
+        Assert.Equal("截图 20:04:31 · ac188", vm.Rows[^1].Title);
+    }
+
+    [Fact]
     public void MultiSelectionUsesBoardOrderAndPreservesOriginalText()
     {
         using var vm = Create();

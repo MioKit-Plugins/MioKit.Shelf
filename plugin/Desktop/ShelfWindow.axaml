@@ -1,0 +1,25 @@
+<shad:ShadWindow xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shad="https://github.com/tiny-isle/Ti.Avalonia.Shadcn"
+    xmlns:p="using:MioKit.Shelf.Panel" x:Class="MioKit.Shelf.Desktop.ShelfWindow"
+    Title="悬浮中转站" CanPin="True" CanMinimize="False" CanMaximize="False"
+    CanFullScreen="False" ShowInTaskbar="False" Width="440" Height="570"
+    MinWidth="380" MinHeight="380" WindowStartupLocation="Manual"
+    Background="{DynamicResource ShadBackgroundBrush}"
+    Foreground="{DynamicResource ShadForegroundBrush}">
+    <shad:ShadWindow.RightWindowTitleBarControls>
+        <Button x:Name="Options" Classes="Ghost Sm" Width="32" Height="30" Padding="0" ToolTip.Tip="窗口与暂存选项" AutomationProperties.Name="窗口与暂存选项">
+            <LucideIcon Kind="Settings2" Size="16" />
+            <Button.Flyout>
+                <MenuFlyout>
+                    <MenuItem x:Name="Keep" Header="保持展开" ToggleType="CheckBox" />
+                    <MenuItem x:Name="Edge" Header="显示侧边把手" ToggleType="CheckBox" />
+                    <MenuItem x:Name="Shake" Header="按住左键晃动时显示接收区" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem x:Name="Restore" Header="在本机保存并在下次启动恢复" ToggleType="CheckBox" />
+                </MenuFlyout>
+            </Button.Flyout>
+        </Button>
+    </shad:ShadWindow.RightWindowTitleBarControls>
+    <p:ShelfPanel x:Name="ShelfView" />
+</shad:ShadWindow>
