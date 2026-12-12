@@ -2,12 +2,16 @@
 
 把不同目录的日志、截图和几段说明放到同一个浮窗，切到工单页，一次复制正文，再把附件一起拖过去。取用后材料还在，可以继续往别的窗口放。
 
-**Windows · MioKit 1.3.2 起 · 0.1.0-beta.1**　[功能调研与操作方案](docs/research.md) · [开发进度](docs/progress.md) · [验证记录](docs/verification.md) · [接续开发](docs/handoff.md)
+**Windows · MioKit 1.3.2 起 · 0.1.0-beta.2**　[功能调研与操作方案](docs/research.md) · [开发进度](docs/progress.md) · [验证记录](docs/verification.md) · [接续开发](docs/handoff.md)
 
 <p>
-  <img src="docs/images/light.png" alt="浅色面板选中两段文字、一份日志与两张截图，底部提供合并复制和拖出三个附件" width="46%">
-  <img src="docs/images/dark.png" alt="深色主题中的同一批材料" width="46%">
+  <img src="docs/images/unselected-light.png" alt="浅色面板中的月报文字、趋势图、明细表和素材文件夹" width="46%">
+  <img src="docs/images/single-dark.png" alt="深色面板选中趋势图，底部可复制图片或拖出附件" width="46%">
 </p>
+
+新会话从「收集箱」开始，已保存的站名保持原样。将指针移到条目上或用键盘聚焦，就能看到预览和复制按钮。选中材料后，底栏会显示对应的取用操作。
+
+[空站](docs/images/empty-light.png) · [混合多选](docs/images/light.png) · [窄窗](docs/images/narrow-dark.png) · [文本浮卡](docs/images/floating-text-dark.png) · [图片浮卡](docs/images/floating-image-light.png)
 
 ## 试一次混合取用
 
@@ -60,6 +64,6 @@ Windows 上安装 .NET 10 SDK，在仓库根目录运行以下命令即可打开
 dotnet run --project preview -c Release
 ```
 
-预览数据位于 `%LOCALAPPDATA%\MioKit.Shelf.Preview`，与宿主数据分开。点击「添加示例」可练习正文与附件分开取用。跨应用试用可在浏览器打开[离线接收页](tests/Browser/receiver.html)。独立预览中的手动复制会使用系统剪贴板。
+预览数据位于 `%LOCALAPPDATA%\MioKit.Shelf.Preview`，与宿主数据分开。启动时会同时打开中转站和预览控制窗，屏幕空间充足时两窗并排。点击「添加示例」，试着把正文和附件分别拖到接收区。跨应用试用可在浏览器打开[离线接收页](tests/Browser/receiver.html)。独立预览中的手动复制会使用系统剪贴板。
 
 当前为本地验包的测试版，尚未发布到插件商店或 NuGet。程序化验证、页面测试与真实宿主验收的覆盖范围见[验证记录](docs/verification.md)。

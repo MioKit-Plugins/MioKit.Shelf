@@ -1,19 +1,33 @@
-# 0.1.0-beta.1 验证记录
+# 0.1.0-beta.2 验证记录
 
-2026-12-12，Windows，.NET SDK 10.0.302，MioKit SDK 1.3.2，Avalonia 12.2.1。插件代码基线 `1655738`。本轮交付物为源码、独立预览、可重复的测试和本机插件包。未向远程服务发送样例或安装到日常使用的宿主。
+2026-12-12，Windows，.NET SDK 10.0.302，MioKit SDK 1.3.2，Avalonia 12.2.1。插件代码基线 `510dad2`。本轮交付物为源码、独立预览、可重复的测试和本机插件包。截图与接收页均使用合成材料。测试没有向外部接收方投递内容，也没有将插件安装到日常使用的宿主。
 
 ## 结果概要
 
 | 层次 | 结果 | 验证方式与边界 |
 | --- | --- | --- |
-| 自动化回归 | Debug 与 Release 分别 93 项通过，0 失败，0 跳过，构建 0 警告 | 覆盖领域、存储、传输、主面板、浮卡、桌面窗口、宿主命令。另从暂存内容导出干净副本构建并运行 Release |
+| 自动化回归 | Debug 与 Release 分别 100 项通过，0 失败，0 跳过，构建 0 警告 | 覆盖领域、存储、传输、主面板、浮卡、桌面窗口、宿主命令。另从暂存内容导出干净副本构建并运行 Release |
 | SDK 接入 | 首次启用和已有配置两条路径通过 | 使用 SDK 设计态内存存储和模拟宿主服务。检查 8 个命令、16 个名称与别名查询、取消、调用快照、主窗口复用、保留热键及重启。匹配器使用精确匹配 |
 | 交互 | 控件测试与 Windows 原生渲染通过 | Avalonia Headless 驱动鼠标、键盘、菜单、焦点与拖放。验证 380 宽度下三位数操作标签与长列表。Windows 原生窗口输出[浅色](images/light.png)与[深色](images/dark.png)画面 |
 | Windows 交换 | 五种格式回读通过 | 在内存构造 OLE 数据对象，读回 CF_UNICODETEXT、CF_HDROP、CF_DIB、CF_DIBV5、CF_BITMAP。检查中文、缩进、顺序、尺寸与颜色。未写系统剪贴板 |
 | Edge 接收页 | Edge 158.0.4370.61 离线验证通过 | 将原生验证器产生的合成材料载入浏览器 File 和 DataTransfer，派发拖放及粘贴事件。检查拒收、重试、同名、正文、附件、截图复用与清空。见[页面结果](images/receiver.png) |
 | 打包 | 清单通过，打包后两次验包通过 | 根目录含 `MioKit.Shelf.dll` 和 `plugin.json`，图标为 `Assets/icon.png`。三者与测试和预览使用的 Release 文件逐字节一致。未携带宿主共享 DLL、测试或用户数据 |
 
-MioKit MCP 仅提示 `miokit.shelf` 与其推荐的反向域名形式不同。沿用同组插件的命名方式，保持节点标识稳定。此次本地文件 `MioKit.Shelf.0.1.0-beta.1.nupkg` 的 SHA-256 为 `BC45CE8E1F85AAA7B5D6FE22AE8AB922017860A30061EE7482E57A68F8B06F40`。重新打包的 NuGet 元数据可能变化。
+MioKit MCP 仅提示 `miokit.shelf` 与其推荐的反向域名形式不同。沿用同组插件的命名方式，保持节点标识稳定。此次本地文件 `MioKit.Shelf.0.1.0-beta.2.nupkg` 的 SHA-256 为 `D6B4FF750F4FAF2EC3A5CFD5271A31A46F6A36D1EC0C8C5CB87F08D4776F6640`。重新打包的 NuGet 元数据可能变化。
+
+## 窗口与浮卡预览
+
+以下画面由独立验证器在 Windows 上用插件控件渲染。鼠标悬停和键盘焦点的按钮显示、长提示与底栏的间距、同一秒截图的序号另有控件测试。实体双屏之间移动窗口时的缩放仍需现场复核。
+
+| 场景 | 对照图 | 复核重点 |
+| --- | --- | --- |
+| 空站 | [浅色](images/empty-light.png) · [深色](images/empty-dark.png) | 拖放说明、快捷键和退出提示 |
+| 浏览 | [浅色](images/unselected-light.png) · [深色](images/unselected-dark.png) | 查看两行文字摘要、来源目录和图片缩略图 |
+| 选中图片 | [浅色](images/single-light.png) · [深色](images/single-dark.png) | 核对单选标记和底栏的复制与拖出操作 |
+| 混合多选 | [浅色](images/light.png) · [深色](images/dark.png) | 核对两段文字与三个附件能否分开取用 |
+| 380 宽窄窗 | [浅色](images/narrow-light.png) · [深色](images/narrow-dark.png) | 长站名留出粘贴按钮，底栏可显示 128 段和 128 个附件 |
+| 图片浮卡 | [浅色](images/floating-image-light.png) · [深色](images/floating-image-dark.png) | 查看图像比例、滚轮缩放、另存和复制入口 |
+| 文本浮卡 | [浅色](images/floating-text-light.png) · [深色](images/floating-text-dark.png) | 查看换行、段落、拖出和复制入口 |
 
 ## 逐项复核调研中的五个任务
 
@@ -29,7 +43,7 @@ MioKit MCP 仅提示 `miokit.shelf` 与其推荐的反向域名形式不同。�
 
 ## 可复现步骤
 
-从仓库根目录执行。Windows 原生验证使用临时目录，完成后在 `artifacts/native` 留下检查结果、两张面板截图和合成样本。不要将输出目录指向存放个人文件的目录。
+从仓库根目录执行。Windows 原生验证使用临时目录，完成后在 `artifacts/native` 留下检查结果、14 张明暗主题截图和合成样本。不要将输出目录指向存放个人文件的目录。
 
 ```powershell
 dotnet restore MioKit.Shelf.slnx --source https://api.nuget.org/v3/index.json
