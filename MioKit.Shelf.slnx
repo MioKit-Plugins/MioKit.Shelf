@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Plugin/">
+    <Project Path="plugin/MioKit.Shelf.csproj" />
+  </Folder>
+  <Folder Name="/Preview/">
+    <Project Path="preview/MioKit.Shelf.Preview.csproj" />
+  </Folder>
+  <Folder Name="/Publish/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/MioKit.Shelf.Tests.csproj" />
+  </Folder>
+</Solution>
