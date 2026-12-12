@@ -15,6 +15,8 @@ namespace MioKit.Shelf.Transfer;
 internal sealed class ShelfCache
 {
     private readonly string _directory;
+    private readonly Lock _sessionGate = new();
+    private List<string>? _sessionImages = [];
     private const string Stamp = "yyyyMMdd-HHmmss";
     private static readonly TimeSpan ReaderGrace = TimeSpan.FromMinutes(15);
 
@@ -28,6 +30,34 @@ internal sealed class ShelfCache
     public bool OwnsImage(string path) => Matches(path, "Screenshot-", ".png");
 
     public bool IsExport(string path) => Matches(path, "Attachment-", ".png");
+
+    public bool IsTextExport(string path) => Matches(path, "Note-", ".txt");
+
+    public bool IsInsideCache(string path) => path.StartsWith(
+        _directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    public void BeginSession()
+    {
+        lock (_sessionGate) _sessionImages = [];
+    }
+
+    // If the saved manifest is unreadable, older screenshots may still be referenced.
+    // Detach the list before scheduling cleanup so a subsequent start is independent.
+    public Task DiscardSessionImagesAsync()
+    {
+        List<string>? images;
+        lock (_sessionGate)
+        {
+            images = _sessionImages;
+            _sessionImages = null;
+        }
+        if (images is not { Count: > 0 }) return Task.CompletedTask;
+        return Task.Run(() =>
+        {
+            foreach (var path in images)
+                if (OwnsImage(path)) TryRemove(path);
+        });
+    }
 
     private bool Matches(string path, string prefix, string extension)
     {
@@ -55,12 +85,36 @@ internal sealed class ShelfCache
     public ShelfItem CaptureFile(string path, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        var session = CurrentSession(token);
         using var pixels = new ImagePixels(path);
-        return Capture(pixels, token);
+        return Capture(pixels, token, session);
     }
 
     public ShelfItem Capture(ImagePixels pixels, CancellationToken token) =>
-        ShelfItem.FromImage(Write("Screenshot", "png", pixels.WritePng, token));
+        Capture(pixels, token, CurrentSession(token));
+
+    private List<string> CurrentSession(CancellationToken token)
+    {
+        lock (_sessionGate)
+            return _sessionImages ?? throw new OperationCanceledException("中转站已关闭。", token);
+    }
+
+    private ShelfItem Capture(ImagePixels pixels, CancellationToken token, List<string> session)
+    {
+        var path = Write("Screenshot", "png", pixels.WritePng, token);
+        lock (_sessionGate)
+        {
+            if (session == _sessionImages)
+            {
+                session.Add(path);
+                return ShelfItem.FromImage(path);
+            }
+        }
+
+        // A slow encoder may finish after teardown has already detached its list.
+        if (OwnsImage(path)) TryRemove(path);
+        throw new OperationCanceledException("中转站已关闭。", token);
+    }
 
     // Use an independent handoff file. Readers can open it after the drop returns,
     // even when a user immediately clears the shelf and quits the host.
@@ -116,7 +170,7 @@ internal sealed class ShelfCache
             if (retained.Contains(path))
                 continue;
             if (OwnsImage(path) ||
-                ((IsExport(path) || Matches(path, "Note-", ".txt")) && File.GetLastWriteTimeUtc(path) < cutoff))
+                ((IsExport(path) || IsTextExport(path)) && File.GetLastWriteTimeUtc(path) < cutoff))
                 TryRemove(path);
         }
     }

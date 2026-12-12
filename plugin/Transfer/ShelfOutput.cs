@@ -174,7 +174,7 @@ public sealed partial class ShelfTransfer
         if (!Path.GetExtension(full).Equals("." + ExtensionFor(mode), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("扩展名与导出类型不符。");
         if (items.Any(i => string.Equals(i.Path, full, StringComparison.OrdinalIgnoreCase)) ||
-            _cache.OwnsImage(full) || _cache.IsExport(full))
+            _cache.IsInsideCache(full))
             throw new IOException("请另选保存位置，避免覆盖原件或中转站缓存。");
 
         var tmp = Path.Combine(Path.GetDirectoryName(full)!, $".shelf-{Guid.NewGuid():N}.tmp");

@@ -28,6 +28,10 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
 
     public bool OwnsCachedImage(string path) => _cache.OwnsImage(path);
 
+    internal void BeginSession() => _cache.BeginSession();
+
+    internal Task DiscardSessionImagesAsync() => _cache.DiscardSessionImagesAsync();
+
     public Task SweepAsync(IEnumerable<ShelfItem> retained, CancellationToken token = default)
     {
         var paths = retained.Where(item => item.IsCached).Select(item => item.Path!)
@@ -46,7 +50,12 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
         if (IsDragging)
             return Task.FromResult<IReadOnlyList<ShelfItem>>([]);
         if (data.TryGetFiles() is { Length: > 0 } files)
-            return ReadPathsAsync(LocalPaths(files), token);
+        {
+            var paths = LocalPaths(files);
+            if (ShouldDetachImage(paths) && data.TryGetBitmap() is { } pixels)
+                return CaptureBitmapAsync(pixels, token);
+            return ReadPathsAsync(paths, token);
+        }
         if (data.TryGetBitmap() is { } bitmap)
             return CaptureBitmapAsync(bitmap, token);
         return Task.FromResult(ReadText(data.TryGetText()));
@@ -67,7 +76,12 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
                 throw new InvalidOperationException("剪贴板为空或暂时不可用。");
             token.ThrowIfCancellationRequested();
             if (await data.TryGetFilesAsync() is { Length: > 0 } files)
-                result = ReadPathsAsync(LocalPaths(files), token);
+            {
+                var paths = LocalPaths(files);
+                result = ShouldDetachImage(paths) && await data.TryGetBitmapAsync() is { } image
+                    ? CaptureBitmapAsync(image, token)
+                    : ReadPathsAsync(paths, token);
+            }
             else if (await data.TryGetBitmapAsync() is { } bitmap)
                 result = CaptureBitmapAsync(bitmap, token);
             else
@@ -85,9 +99,19 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
     private static IClipboard Clipboard(TopLevel owner) =>
         owner.Clipboard ?? throw new InvalidOperationException("当前窗口无法访问剪贴板。");
 
-    private static IEnumerable<string> LocalPaths(IEnumerable<IStorageItem> files) =>
+    private static string[] LocalPaths(IEnumerable<IStorageItem> files) =>
         files.Select(file => file.TryGetLocalPath() ??
-            throw new InvalidOperationException("来源没有可用的文件路径，请先另存文件，再加入中转站。"));
+            throw new InvalidOperationException("来源没有可用的文件路径，请先另存文件，再加入中转站。")).ToArray();
+
+    // Some IMEs replace the file backing the clipboard on the very next copy.
+    // A plain image file dropped from Explorer still remains a reference.
+    private static bool IsClipboardScratchImage(string path) =>
+        ImageTypes.Contains(Path.GetExtension(path)) &&
+        path.Contains(@"\ClipboardTmp\", StringComparison.OrdinalIgnoreCase);
+
+    private static bool ShouldDetachImage(IReadOnlyList<string> paths, string? imagePath = null) =>
+        paths.Count == 1 && (IsClipboardScratchImage(paths[0]) ||
+            string.Equals(paths[0], imagePath, StringComparison.OrdinalIgnoreCase));
 
     private static IReadOnlyList<ShelfItem> ReadText(string? text) =>
         !string.IsNullOrEmpty(text) ? [ShelfItem.FromText(text)] :
@@ -116,10 +140,10 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
         IReadOnlyList<string>? files, string? imagePath, string? text, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (!string.IsNullOrWhiteSpace(imagePath) && (files is not { Count: > 0 } || ShouldDetachImage(files, imagePath)))
+            return Task.Run<IReadOnlyList<ShelfItem>>(() => [_cache.CaptureFile(imagePath, token)], token);
         if (files is { Count: > 0 })
             return ReadPathsAsync(files, token);
-        if (!string.IsNullOrWhiteSpace(imagePath))
-            return Task.Run<IReadOnlyList<ShelfItem>>(() => [_cache.CaptureFile(imagePath, token)], token);
         if (string.IsNullOrEmpty(text))
             throw new InvalidOperationException("未取得剪贴板内容，请重新复制或在面板按 Ctrl+V。");
         return Task.FromResult(ReadText(text));
@@ -153,8 +177,10 @@ public sealed partial class ShelfTransfer(string pluginDataPath)
                     throw new InvalidOperationException("压缩包提供的是临时路径，请先解压后加入中转站。");
                 if (_cache.OwnsImage(full))
                     items.Add(ShelfItem.FromImage(full));
-                else if (_cache.IsExport(full))
+                else if (_cache.IsExport(full) || IsClipboardScratchImage(full))
                     items.Add(_cache.CaptureFile(full, token));
+                else if (_cache.IsTextExport(full))
+                    items.Add(ShelfItem.FromText(File.ReadAllText(full)));
                 else
                     items.Add(ShelfItem.FromPath(full, Directory.Exists(full), ImageTypes.Contains(Path.GetExtension(full))));
             }

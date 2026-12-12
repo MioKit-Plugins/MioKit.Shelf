@@ -1,6 +1,8 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using MioKit.Sdk;
 using MioKit.Shelf.Domain;
 using MioKit.Shelf.Transfer;
@@ -83,6 +85,24 @@ public sealed class ShelfTransferTests : IDisposable
         Assert.False(item.IsCached);
         await _transfer.SweepAsync([], Token);
         CheckPng(original);
+    }
+
+    [Fact]
+    public async Task TemporaryClipboardPaths_AreDetachedBeforeNextCopy()
+    {
+        Directory.CreateDirectory(FilePath("ClipboardTmp"));
+        var scratch = CreatePng(Path.Combine("ClipboardTmp", "temp.png"));
+        var original = CreatePng();
+        var fileOnly = Assert.Single(await _transfer.ReadPathsAsync([scratch], Token));
+        var matchingPaths = Assert.Single(await _transfer.ReadCapturedAsync([original], original, null, Token));
+        File.Delete(scratch);
+        File.Delete(original);
+        var bitmap = Assert.Single(await _transfer.ReadCapturedAsync([scratch], matchingPaths.Path, null, Token));
+        foreach (var item in new[] { fileOnly, matchingPaths, bitmap })
+        {
+            Assert.True(item.IsCached);
+            CheckPng(item.Path!);
+        }
     }
 
     [Fact]
@@ -169,6 +189,7 @@ public sealed class ShelfTransferTests : IDisposable
         var first = cache.AttachmentPath(item, Token);
         var second = cache.AttachmentPath(item, Token);
         var note = cache.ExportText("keep me", Token);
+        var importedNote = Assert.Single(await _transfer.ReadPathsAsync([note], Token));
         Assert.NotEqual(first, second);
         Assert.Equal(original, cache.AttachmentPath(ShelfItem.FromPath(original), Token));
         var pastedAgain = Assert.Single(await _transfer.ReadPathsAsync([second], Token));
@@ -184,6 +205,7 @@ public sealed class ShelfTransferTests : IDisposable
         await _transfer.SweepAsync([pastedAgain], Token);
         Assert.False(File.Exists(first));
         Assert.False(File.Exists(note));
+        Assert.Equal("keep me", importedNote.Text);
         CheckPng(pastedAgain.Path!);
         CheckPng(second);
         CheckPng(original);
@@ -221,6 +243,56 @@ public sealed class ShelfTransferTests : IDisposable
             () => _transfer.SaveToFile(FilePath("saved.txt"), [ShelfItem.FromText("x")], TransferMode.TextFile, token));
         Assert.Single(_root.GetFiles());
         Assert.Empty(_root.GetDirectories());
+    }
+
+    [AvaloniaFact]
+    public async Task HeadlessClipboard_SeparateTextAndImageRoundTrips()
+    {
+        // The test application uses Avalonia.Headless, never the Windows clipboard.
+        Assert.IsType<HeadlessApp>(Avalonia.Application.Current);
+        var window = new Window();
+        try
+        {
+            await _transfer.CopyAsync(window, [ShelfItem.FromText("二"), ShelfItem.FromText("\t  1")],
+                TransferMode.Text, Token);
+            var text = Assert.Single(await _transfer.ReadClipboardAsync(window, Token));
+            Assert.Equal("二" + Environment.NewLine + "\t  1", text.Text);
+            var source = CreatePng();
+            await _transfer.CopyAsync(window, [ShelfItem.FromImage(source, false)], TransferMode.Image, Token);
+            var image = Assert.Single(await _transfer.ReadClipboardAsync(window, Token));
+            Assert.True(image.IsCached);
+            await _transfer.CopyAsync(window, [ShelfItem.FromText("next")], TransferMode.Text, Token);
+            CheckPng(image.Path!);
+            CheckPng(source);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Headless_ReceiveAndSendFileAndFolderInOrder()
+    {
+        var window = new Window();
+        try
+        {
+            var photo = CreatePng();
+            var folder = Directory.CreateDirectory(FilePath("资料夹")).FullName;
+            var source = await _transfer.ReadPathsAsync([photo, folder], Token);
+            using var data = await _transfer.PrepareAsync(window.StorageProvider, source, TransferMode.Attachments, Token);
+            var paths = ((IDataTransfer)data).TryGetFiles()!.Select(item => item.TryGetLocalPath()).ToArray();
+            Assert.Equal(new[] { photo, folder }, paths);
+            var imported = await _transfer.ReadDropAsync(data, Token);
+            Assert.Equal(new[] { ShelfKind.Image, ShelfKind.Folder }, imported.Select(item => item.Kind));
+            Assert.Equal(new[] { photo, folder }, imported.Select(item => item.Path));
+            Assert.False(imported[0].IsCached);
+            CheckPng(photo);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
