@@ -72,6 +72,11 @@ internal static class NativeCheck
 
             var batch = await Attachments(session.Current.Items);
             Require(files.SequenceEqual(batch), "Duplicate file name lost its directory");
+            static object Fixture(string path) => new
+            {
+                name = Path.GetFileName(path), bytes = Convert.ToBase64String(File.ReadAllBytes(path))
+            };
+            var namesakes = batch.Take(2).Select(Fixture).ToArray();
             Require((await Attachments(session.Current.Items.Take(2).ToArray())).Length == 2, "Subset failed");
             File.Delete(files[1]);
             var missing = await transfer.MissingAsync(session.Current.Items, token);
@@ -110,6 +115,14 @@ internal static class NativeCheck
                 Require(first is { Width: 680, Height: 420 } && second is { Width: 560, Height: 400 } &&
                     first.GetPixel(0, 0) != second.GetPixel(0, 0), "Two distinct PNGs");
             Require(board.Items.Count == 5, "Output consumed the batch");
+            // Carry only this test's synthetic content into a second process, never machine paths.
+            var fixture = new
+            {
+                namesakes, text = ((IDataTransfer)text).TryGetText(),
+                attachments = paths.Select(Fixture).ToArray()
+            };
+            await File.WriteAllTextAsync(Path.Combine(output, "browser-fixture.json"),
+                System.Text.Json.JsonSerializer.Serialize(fixture), token);
 
             foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {

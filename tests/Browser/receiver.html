@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; style-src 'sha256-hj5Sw7TTpXP0/TCINxemknCm02l7HD0XY2N9rc/w10Y='; script-src 'sha256-UyUySpq6WPejQ0N7pA6nzFUQ8AL4jUMwvRVzJRSUngY='; trusted-types 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工单接收测试 · MioKit</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --surface: light-dark(#fff, #1d232c);
+      --muted: light-dark(#526075, #b3c0d4);
+      --line: light-dark(#d8dfe7, #39465a);
+      --accent: light-dark(#11635b, #88ebd8);
+      --tint: light-dark(#e9f7f4, #123e39);
+      --warn: light-dark(#9d3f10, #ffc391);
+      --warn-tint: light-dark(#fff4e7, #462e20);
+      color: light-dark(#19263a, #edf4ff);
+      background: light-dark(#f3f6f9, #12171e);
+      font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: auto; max-width: 780px; padding: clamp(12px, 3vw, 24px); }
+    header, h2, .row { display: flex; align-items: center; gap: 8px; }
+    header { flex-wrap: wrap; margin-bottom: 12px; }
+    h1, h2, p, pre, ol { margin: 0; }
+    h1 { font-size: 18px; margin-right: auto; }
+    h2 { font-size: 14px; }
+    p, .source, .details, footer { color: var(--muted); font-size: 12px; }
+    label, button, input { cursor: pointer; }
+    label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    input { margin: 0; accent-color: var(--warn); }
+    button, section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    button { padding: 5px 12px; border-radius: 8px; font: inherit; color: inherit; }
+    button:hover { border-color: var(--accent); }
+    #receiver {
+      display: grid; gap: 3px; place-items: center; text-align: center;
+      cursor: pointer; color: var(--accent); background: var(--tint);
+      border: 1px dashed currentColor; border-radius: 12px; padding: 14px;
+    }
+    #receiver > * { pointer-events: none; }
+    #receiver:focus-visible, #receiver.over { outline: 2px solid currentColor; outline-offset: 2px; }
+    #receiver.blocked { color: var(--warn); background: var(--warn-tint); }
+    #status { min-height: 1.5em; }
+    section { margin-top: 10px; padding: 12px 14px; }
+    pre {
+      min-height: 4em; max-height: 24vh; overflow: auto; margin-top: 6px;
+      white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; unicode-bidi: plaintext;
+      font: 14px/1.55 Consolas, "Microsoft YaHei UI", monospace;
+    }
+    pre:empty::before, ol:empty::before { color: var(--muted); font: 13px/1.5 "Microsoft YaHei UI", sans-serif; }
+    pre:empty::before { content: "粘贴文字，核对换行和缩进"; }
+    ol:empty::before { content: "拖入文件，或单独粘贴一张截图"; }
+    #file-count { color: var(--accent); background: var(--tint); border-radius: 8px; padding: 0 7px; }
+    ol { list-style: none; padding: 0; margin-top: 6px; max-height: max(165px, 36vh); overflow: auto; }
+    li { padding-block: 7px; }
+    li + li { border-top: 1px solid var(--line); }
+    .index { flex: none; min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .info { min-width: 0; flex: 1; }
+    .name { font-weight: 600; overflow-wrap: anywhere; unicode-bidi: isolate; }
+    .details { display: flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+    canvas { flex: none; width: 44px; height: 44px; border-radius: 5px; background: var(--tint); }
+    footer { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>工单接收测试</h1>
+    <label><input type="checkbox" id="reject">拒收拖放</label>
+    <button type="button" id="clear">清空</button>
+  </header>
+  <main>
+    <div id="receiver" tabindex="0" role="region" aria-label="接收文字和附件" aria-describedby="status">
+      <strong>拖到这里，或点击后按 Ctrl + V</strong>
+      <p id="status" role="status">等待接收</p>
+    </div>
+    <section>
+      <h2>问题描述</h2>
+      <pre id="description"></pre>
+    </section>
+    <section>
+      <h2>附件 <span id="file-count">0</span></h2>
+      <ol id="attachments"></ol>
+    </section>
+  </main>
+  <footer>离线测试页。只接收你主动拖入或粘贴的内容，同名文件按顺序保留。清空或刷新即可移除。勾选拒收试拖一次，取消勾选后重试。</footer>
+  <script>
+    "use strict";
+    const byId = id => document.getElementById(id);
+    const receiver = byId("receiver");
+    const reject = byId("reject");
+    const statusLine = byId("status");
+    const description = byId("description");
+    const attachments = byId("attachments");
+    const count = byId("file-count");
+    const setStatus = message => { statusLine.textContent = message; };
+
+    function add(parent, tag, className, text = "") {
+      const child = document.createElement(tag);
+      child.className = className;
+      child.textContent = text;
+      parent.append(child);
+      return child;
+    }
+
+    async function preview(file, row, dimensions) {
+      if (file.size > 32 * 1024 * 1024) {
+        dimensions.textContent = "超过 32 MiB，跳过预览";
+        return;
+      }
+      let image;
+      try {
+        image = await createImageBitmap(file);
+        if (!row.isConnected) return;
+        dimensions.textContent = image.width + " × " + image.height + " px";
+        const canvas = add(row, "canvas", "thumbnail");
+        canvas.width = canvas.height = 88;
+        const scale = 88 / Math.max(image.width, image.height);
+        const w = image.width * scale;
+        const h = image.height * scale;
+        canvas.getContext("2d").drawImage(image, (88 - w) / 2, (88 - h) / 2, w, h);
+      } catch {
+        dimensions.textContent = "无法预览";
+      } finally {
+        image?.close();
+      }
+    }
+
+    function appendFile(file, source) {
+      const row = add(attachments, "li", "row");
+      add(row, "span", "index", String(attachments.children.length));
+      const info = add(row, "div", "info");
+      add(info, "div", "name", file.name || "未命名图片");
+      const details = add(info, "div", "details");
+      add(details, "span", "source", source);
+      add(details, "span", "size", file.size + " 字节");
+      if (/^image\/(?:png|jpeg|bmp|gif|webp|avif)$/i.test(file.type)) {
+        const dimensions = add(details, "span", "dimensions", "正在预览…");
+        void preview(file, row, dimensions);
+      }
+    }
+
+    function receive(data, source) {
+      // Read the event payload synchronously. A file's text fallback can be a local path.
+      const files = Array.from(data.files);
+      if (files.length) {
+        for (const file of files) appendFile(file, source);
+        count.textContent = String(attachments.children.length);
+        setStatus(source + " · 已接收 " + files.length + " 个附件");
+        return;
+      }
+      const text = data.getData("text/plain");
+      if (text.length) {
+        description.textContent += (description.textContent ? "\n" : "") + text;
+        setStatus(source + " · 已接收文字");
+      } else {
+        setStatus("没有可接收的纯文本或文件");
+      }
+    }
+
+    // Do not let a file or URL dropped outside the test target navigate this page.
+    document.addEventListener("dragover", e => {
+      e.preventDefault();
+      const inside = receiver.contains(e.target);
+      e.dataTransfer.dropEffect = inside && !reject.checked ? "copy" : "none";
+      receiver.classList.toggle("over", inside);
+      if (inside && reject.checked) setStatus("已拒收，取消勾选后重试");
+    });
+    receiver.addEventListener("dragleave", () => receiver.classList.remove("over"));
+    document.addEventListener("drop", e => {
+      e.preventDefault();
+      receiver.classList.remove("over");
+      if (!receiver.contains(e.target) || reject.checked) return;
+      receive(e.dataTransfer, "拖放");
+    });
+    receiver.addEventListener("paste", e => {
+      e.preventDefault();
+      if (e.clipboardData) receive(e.clipboardData, "粘贴");
+    });
+    receiver.addEventListener("click", () => receiver.focus());
+    reject.addEventListener("change", () => {
+      receiver.classList.toggle("blocked", reject.checked);
+      setStatus(reject.checked ? "拒收拖放，仍可主动粘贴" : "可以重新拖入");
+    });
+    byId("clear").addEventListener("click", () => {
+      attachments.replaceChildren();
+      count.textContent = "0";
+      description.textContent = "";
+      reject.checked = false;
+      receiver.classList.remove("over", "blocked");
+      setStatus("已清空，等待接收");
+      receiver.focus();
+    });
+    receiver.focus();
+  </script>
+</body>
+</html>

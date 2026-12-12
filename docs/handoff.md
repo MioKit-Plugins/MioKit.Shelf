@@ -1,8 +1,16 @@
 # 接续开发
 
+## 当前交付点
+
+已完成 0.1.0-beta.1 的功能开发、隔离回归、原生格式验证、离线浏览器测试和本机验包。先对照[验收记录](verification.md)与最近提交，再按环境决定下一步。
+
+1. 若有隔离宿主，先复核「暂存选中文件」与「暂存剪贴板」在搜索、轮盘、热键三种入口的快照和焦点。再验证双屏 DPI、离线盘和真实应用中的拖放取消。
+2. 若暂时没有宿主，可在 Windows 使用独立预览、[离线接收页](../tests/Browser/receiver.html)和验收记录里的命令复现。保留现场项目为未验证，不将合成事件计为实体鼠标拖放。
+3. 变更数据交换或恢复时，先为问题补失败用例，再修复并跑全套。前一版的已验证结果、当前新增测试和未覆盖项分开记录。
+
 ## 接手提示词
 
-> 接续 MioKit.Shelf，先读 docs/progress.md 的当前证据、docs/research.md 第四至六节和本页。查看 git status、最近提交与实际测试结果。先解决上一阶段影响数据正确性或可用性的未闭环问题，再按表选择下一阶段，说明负责的文件与验收方式。按 miokit-plugin-core 和 miokit-plugin-avalonia-ui 开发，核对公开 SDK 契约。保留其他人的改动，保证原文件不受影响，使用虚构测试数据。用实现、测试和独立复核证明功能，不能把编译通过当作跨应用验证通过。检查提交内容、更新进度与下次入口，提交并推送到 MioKit-Plugins/MioKit.Shelf，确认远端提交，再把未完成项交给下一会话继续。未经另外授权不发布 NuGet 包，不对真实联系人发送测试材料。
+> 接续 MioKit.Shelf，先读 docs/progress.md、docs/verification.md、docs/research.md 第四至六节和本页。查看 git status、最近提交与实际测试结果。先解决上一阶段影响数据正确性或可用性的未闭环问题，再按表选择下一阶段，说明负责的文件与验收方式。按 miokit-plugin-core 和 miokit-plugin-avalonia-ui 开发，核对公开 SDK 契约。保留其他人的改动，保证原文件不受影响，使用虚构测试数据。用实现、测试和独立复核证明功能，不能把编译通过当作跨应用验证通过。检查提交内容、更新进度与下次入口，提交并推送到 MioKit-Plugins/MioKit.Shelf，确认远端提交，再把未完成项交给下一会话继续。未经另外授权不发布 NuGet 包，不对真实联系人发送测试材料。
 
 ## 每阶段怎么交接
 
@@ -14,4 +22,20 @@
 
 ## 模块边界
 
-领域逻辑在 `plugin/Domain`，系统数据交换在 `plugin/Transfer`，面板在 `plugin/Panel`。窗口、存储、宿主接入由协调者统一集成。测试按模块同名目录放在 `tests` 下。
+| 模块 | 改动入口与复核点 |
+| --- | --- |
+| 暂存规则 | `plugin/Domain` 管理内容、排序、分组、撤销与站点。不要向领域层加入磁盘操作 |
+| 收取和取用 | `plugin/Transfer` 负责快照、拖放、剪贴板、编码与缓存所有权。取用失败时保留材料，不提供移动原件的操作 |
+| 主面板 | `plugin/Panel` 管理混选、编辑、预览与按站排序的异步收取。等待前先复制需要的原生数据 |
+| 窗口 | `plugin/Desktop` 管理把手、摇动、会话与窗口退出。`plugin/Floating` 跟随原始站点，关闭浮卡保留条目 |
+| 恢复 | `plugin/Storage` 负责原子替换与格式校验。旧记录损坏时只回收新会话明确生成的截图，旧数据需要保护 |
+| 宿主 | `plugin/ShelfPlugin.cs`、`ShelfRegister.cs`、`Host` 管理节点、DI 和生命周期。保留节点 ID、用户别名、热键和置顶设置 |
+| 验证 | `tests` 按模块组织。`preview` 复用插件控件，`--verify` 只用合成数据。`tests/Browser` 提供离线接收页和可选 Edge 验证 |
+
+## 升级依赖时
+
+测试中的 SDK 设计态上下文与 Win32 OLE 适配器构造依赖特定版本。升级后先核对公开 SDK 和验证器，再检查五种 OLE 格式、焦点、主题与资源释放。反射桥只存在于测试和独立验证器，插件不依赖它。接收页启用了内联内容哈希，变更脚本与样式后需同步更新页面中的 CSP 并重跑 Edge。
+
+## 打包与回退
+
+使用 MioKit MCP 的 `validate_plugin_json` 检查 `plugin/plugin.json`，再以仓库根目录作为 `solutionRoot`、以目标测试版号作为 `packageVersion` 调用 `pack_plugin`，对返回路径调用 `inspect_plugin_nupkg`。包位于本地 `artifacts`，未纳入 Git。升级前备份测试环境的插件数据目录。若新版拒绝读取旧记录，先保留 `shelf.json` 与 `ShelfCache`，在副本复现原因，避免以空状态覆盖。
