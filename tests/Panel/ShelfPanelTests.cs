@@ -182,6 +182,78 @@ public sealed class ShelfPanelTests
     }
 
     [AvaloniaFact]
+    public void BoardTitleKeepsTheChevronAndToolbarInViewAtMinimumWidth()
+    {
+        using var app = new Fixture(380, 340);
+        var name = app.View.FindControl<TextBlock>("BoardName")!;
+        var arrow = app.View.FindControl<Control>("BoardArrow")!;
+        var add = app.View.FindControl<Button>("AddBoard")!;
+        var picker = app.View.FindControl<Button>("BoardPicker")!;
+        var addPosition = add.TranslatePoint(default, app.Window);
+        var title = new string('测', 40);
+        app.Model.SetBoardName(title, true);
+        app.Window.UpdateLayout();
+        Assert.Equal(title, name.Text);
+        Assert.Equal(title, ToolTip.GetTip(picker));
+        var arrowX = arrow.TranslatePoint(default, app.Window)!.Value.X;
+        Assert.True(arrow.IsEffectivelyVisible && arrow.Bounds.Width >= 12);
+        Assert.True(arrowX >= name.TranslatePoint(default, app.Window)!.Value.X + name.Bounds.Width);
+        Assert.True(arrowX + arrow.Bounds.Width <= addPosition!.Value.X);
+        Assert.Equal(addPosition, add.TranslatePoint(default, app.Window));
+        app.Click(picker);
+        Assert.True(app.View.IsInteracting);
+    }
+
+    [AvaloniaFact]
+    public async Task QuickActionsAppearWithoutMovingTheCardAndRespectKeyboardFocus()
+    {
+        using var app = new Fixture();
+        app.AddItems();
+        var row = app.Model.Rows[0];
+        var children = app.View.GetVisualDescendants().OfType<Control>().Where(c => c.DataContext == row).ToList();
+        var title = children.Single(c => c.Name == "RowTitle");
+        var copy = children.OfType<Button>().Single(c => c.Name == "QuickCopy");
+        var preview = children.OfType<Button>().Single(c => c.Name == "QuickPreview");
+        var location = title.TranslatePoint(default, app.Window)!.Value;
+        var geometry = (title.Bounds, copy.Bounds, preview.Bounds);
+        Assert.Equal(0, preview.Opacity);
+        app.Window.MouseMove(location + new Point(4, 4));
+        app.Window.UpdateLayout();
+        await Task.Delay(180, TestContext.Current.CancellationToken);
+        Assert.Equal(1, preview.Opacity);
+        Assert.Equal(1, copy.Opacity);
+        Assert.Equal(geometry, (title.Bounds, copy.Bounds, preview.Bounds));
+        Assert.True(preview.Focus());
+        app.Window.MouseMove(new Point(1, 1));
+        app.Window.UpdateLayout();
+        await Task.Delay(180, TestContext.Current.CancellationToken);
+        Assert.Equal(1, preview.Opacity);
+        Assert.Equal(location, title.TranslatePoint(default, app.Window));
+        Assert.Equal(geometry, (title.Bounds, copy.Bounds, preview.Bounds));
+        app.Click(preview);
+        Assert.True(app.View.FindControl<Grid>("PreviewPane")!.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void LongFeedbackCannotObscureUndoWhenTheBoardIsEmpty()
+    {
+        using var app = new Fixture(380, 340);
+        app.AddItems();
+        app.Model.Board.Clear();
+        app.Window.UpdateLayout();
+        var undo = app.View.FindControl<Button>("UndoButton")!;
+        var status = app.View.FindControl<TextBlock>("StatusText")!;
+        var origin = undo.TranslatePoint(default, app.Window)!.Value;
+        Assert.True(undo.IsEffectivelyVisible);
+        app.Model.Notify(new string('测', 300));
+        app.Window.UpdateLayout();
+        Assert.Equal(origin, undo.TranslatePoint(default, app.Window));
+        Assert.True(status.TranslatePoint(default, app.Window)!.Value.X + status.Bounds.Width <= origin.X);
+        app.Click(undo);
+        Assert.Equal(5, app.Model.Rows.Count);
+    }
+
+    [AvaloniaFact]
     public void BoardPickerDoesNotSwitchBackToTheFirstAfterNewOrRename()
     {
         using var app = new Fixture();

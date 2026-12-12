@@ -3,10 +3,15 @@
     xmlns:shad="https://github.com/tiny-isle/Ti.Avalonia.Shadcn"
     xmlns:p="using:MioKit.Shelf.Panel" x:Class="MioKit.Shelf.Desktop.ShelfWindow"
     Title="悬浮中转站" CanPin="True" CanMinimize="False" CanMaximize="False"
+    TextOptions.TextRenderingMode="Antialias" TextOptions.TextHintingMode="Light" TitleBarControlSize="32" TitleFontSize="13" TitleFontWeight="Medium" ShowBottomBorder="False"
+    FontFamily="Noto Sans SC, Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
     CanFullScreen="False" ShowInTaskbar="False" Width="440" Height="570"
     MinWidth="380" MinHeight="380" WindowStartupLocation="Manual"
     Background="{DynamicResource ShadBackgroundBrush}"
     Foreground="{DynamicResource ShadForegroundBrush}">
+    <shad:ShadWindow.LogoContent>
+        <Image Width="21" Height="21" RenderOptions.BitmapInterpolationMode="HighQuality" Source="avares://MioKit.Shelf/Assets/icon.png" />
+    </shad:ShadWindow.LogoContent>
     <shad:ShadWindow.RightWindowTitleBarControls>
         <Button x:Name="Options" Classes="Ghost Sm" Width="32" Height="30" Padding="0" ToolTip.Tip="窗口与暂存选项" AutomationProperties.Name="窗口与暂存选项">
             <LucideIcon Kind="Settings2" Size="16" />

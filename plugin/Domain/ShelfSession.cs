@@ -20,7 +20,7 @@ public sealed class ShelfSession
     public ShelfSession()
     {
         Boards = _boards.AsReadOnly();
-        Current = new ShelfBoard(Guid.NewGuid(), "中转站", []);
+        Current = new ShelfBoard(Guid.NewGuid(), "收集箱", []);
         Attach(Current);
     }
 

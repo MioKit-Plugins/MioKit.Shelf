@@ -6,23 +6,28 @@
         CanResize="False" CanMinimize="False" CanMaximize="False"
         Background="Transparent" TransparencyLevelHint="Transparent"
         Width="44" Height="66" DragDrop.AllowDrop="True">
-    <Border x:Name="Surface" BorderThickness="1" CornerRadius="12,0,0,12" BorderBrush="{DynamicResource ShadBorderBrush}"
-            Padding="4">
+    <Border x:Name="Surface" BorderThickness="1" CornerRadius="{DynamicResource ShadCornerRadiusLarge}"
+            Padding="3">
         <Border.Styles>
             <Style Selector="Border#Surface">
+                <Setter Property="BorderBrush" Value="{DynamicResource ShadBorderBrush}" />
                 <Setter Property="Background" Value="{DynamicResource ShadCardBrush}" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadCardForegroundBrush}"/>
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadInformationBrush}"/>
             </Style>
             <Style Selector="Border#Surface:pointerover">
-                <Setter Property="Background" Value="{DynamicResource ShadMutedBrush}" />
+                <Setter Property="Background" Value="{DynamicResource ShadCardBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ShadInformationBrush}" />
             </Style>
             <Style Selector="Border#Surface.active">
-                <Setter Property="Background" Value="{DynamicResource ShadPrimaryBrush}" />
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadPrimaryForegroundBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource ShadInformationBrush}" />
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadInformationForegroundBrush}"/>
             </Style>
         </Border.Styles>
         <StackPanel Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-            <LucideIcon x:Name="Glyph" Kind="Inbox" Size="20" HorizontalAlignment="Center" />
+            <Grid Width="30" Height="30" HorizontalAlignment="Center">
+                <Border Background="{DynamicResource ShadInformationBrush-10}" CornerRadius="{DynamicResource ShadCornerRadius}" />
+                <LucideIcon x:Name="Glyph" Kind="Inbox" Size="18" Foreground="{Binding #Counter.Foreground}" />
+            </Grid>
             <TextBlock x:Name="Counter" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
         </StackPanel>
     </Border>

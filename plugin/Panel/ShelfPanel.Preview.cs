@@ -17,7 +17,8 @@ public partial class ShelfPanel
     private void ShowPreview(ShelfRow row, bool edit)
     {
         _preview = row;
-        PreviewTitle.Text = row.Title;
+        PreviewTitle.Text = row.ListTitle;
+        ToolTip.SetTip(PreviewTitle, row.Title);
         PreviewStatus.Text = row.Detail;
         PreviewStatus.IsVisible = !row.IsImage;
         ToolTip.SetTip(PreviewStatus, row.DetailTip);
@@ -149,6 +150,14 @@ public partial class ShelfPanel
             BoardAction.Create => "新建中转站",
             BoardAction.Rename => "重命名中转站",
             _ => "关闭当前中转站？"
+        };
+        ConfirmBoard.Classes.Set("action", action != BoardAction.Close);
+        ConfirmBoard.Classes.Set("Destructive", action == BoardAction.Close);
+        ConfirmBoard.Content = action switch
+        {
+            BoardAction.Create => "新建",
+            BoardAction.Rename => "保存",
+            _ => "关闭此站"
         };
         BoardError.Text = "";
         BoardLayer.IsVisible = true;

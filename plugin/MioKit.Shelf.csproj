@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <None Include="$(TargetPath)" Pack="true" PackagePath="" />
+    <AvaloniaResource Include="Assets\icon.png" />
     <None Update="Assets\icon.png" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="Assets/icon.png" />
     <None Update="plugin.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

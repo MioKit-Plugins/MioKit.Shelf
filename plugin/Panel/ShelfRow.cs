@@ -33,14 +33,47 @@ public sealed partial class ShelfRow : ObservableObject
         {
             Detail = CompactFolder(Path.GetDirectoryName(item.Path!) ?? item.Path!);
         }
-        else Detail = $"{item.Text!.Length:N0} 个字符";
+        else Detail = TextDetail(item.Text!);
+        ListTitle = item.IsCached && Title.Contains('·') ? Title[..Title.IndexOf('·')].TrimEnd() : Title;
         GroupLabel = groupSize > 1 ? $"{groupSize} 项" : "";
+    }
+
+    private static string TextDetail(string text)
+    {
+        // A second line is more informative than the length of a multi-line note.
+        var content = text.AsSpan().TrimStart();
+        var end = content.IndexOfAny('\r', '\n');
+        if (end >= 0)
+        {
+            var next = content[end..].TrimStart();
+            var lineBreak = next.IndexOfAny('\r', '\n');
+            if (lineBreak >= 0) next = next[..lineBreak];
+            if (!next.IsEmpty)
+            {
+                if (next.Length <= 88) return next.ToString();
+                return string.Concat(next[..(char.IsHighSurrogate(next[87]) ? 87 : 88)], "…");
+            }
+        }
+        return $"纯文本  ·  {text.Length:N0} 个字符";
     }
 
     public ShelfItem Item { get; }
     public string Title { get; }
+    public string ListTitle { get; private set; } = "";
+    public bool ShowDimensions => Item.IsCached && !Unavailable;
     public string Detail { get; private set; }
     public string DetailTip => IsExternal ? Item.Path! : Detail;
+    public string ListDetail
+    {
+        get
+        {
+            if (!IsExternal) return Detail;
+            if (IsFolder) return $"文件夹  ·  {Detail}";
+            var extension = Path.GetExtension(Item.Path!);
+            return extension.Length is > 1 and <= 7
+                ? $"{extension[1..].ToUpperInvariant()}  ·  {Detail}" : Detail;
+        }
+    }
     public string GroupLabel { get; }
     public bool IsGrouped => GroupLabel.Length > 0;
     public bool IsImage => Item.Kind is ShelfKind.Image;
@@ -75,8 +108,17 @@ public sealed partial class ShelfRow : ObservableObject
 
     // Compare same-name sources from the parent outwards. Display the nearest
     // distinguishing folder first, and keep the full path in the tooltip.
-    internal static void DistinguishSources(IReadOnlyList<ShelfRow> rows)
+    internal static void DistinguishSources(IReadOnlyList<ShelfRow> rows, IReadOnlyDictionary<Guid, long> captureOrder)
     {
+        // Keep same-second captures distinct without displaying internal identifiers in the list.
+        foreach (var captures in rows.Where(r => r.Item.IsCached).GroupBy(r => r.ListTitle))
+        {
+            if (captures.Count() < 2) continue;
+            int index = 0;
+            foreach (var row in captures.OrderBy(r => captureOrder[r.Item.Id]))
+                row.ListTitle = $"{captures.Key}  ({++index})";
+        }
+
         var comparer = StringComparer.OrdinalIgnoreCase;
         foreach (var files in rows.Where(r => r.IsExternal).GroupBy(r => r.Title, comparer))
         {
@@ -107,7 +149,7 @@ public sealed partial class ShelfRow : ObservableObject
     }
 
     [ObservableProperty] private bool _selected;
-    [ObservableProperty] private bool _unavailable;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowDimensions))] private bool _unavailable;
     [ObservableProperty] private bool _moveTarget;
 }
 

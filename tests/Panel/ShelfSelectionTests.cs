@@ -54,9 +54,31 @@ public sealed class ShelfSelectionTests
         Assert.Equal("截图 20:04:31 · df901", vm.Rows[^2].Title);
         Assert.Equal("截图 20:04:31 · ac188", vm.Rows[^1].Title);
         Assert.Contains("12 月 12 日", vm.Rows[^1].Detail);
+        Assert.EndsWith("(1)", vm.Rows[^2].ListTitle);
+        Assert.EndsWith("(2)", vm.Rows[^1].ListTitle);
+        Assert.DoesNotContain("ac188", vm.Rows[^1].ListTitle);
+        var label = vm.Rows[^1].ListTitle;
+        vm.Move(vm.Rows[^1], vm.Rows[^2]);
+        vm.ShowFilter(ShelfFilter.Text);
+        vm.ShowFilter(ShelfFilter.Images);
+        Assert.Equal(label, vm.Rows[^2].ListTitle);
+        vm.Move(vm.Rows[^2], vm.Rows[^1]);
         Assert.DoesNotContain("cache", vm.Rows[^1].DetailTip);
         vm.Refresh();
         Assert.Equal("截图 20:04:31 · ac188", vm.Rows[^1].Title);
+    }
+
+    [Fact]
+    public void ListUsesSecondNonBlankLineButLeavesOriginalTextAndPathsIntact()
+    {
+        const string text = "  原始标题\n\n  下一行\r\n最后一行";
+        var row = new ShelfRow(ShelfItem.FromText(text), 1);
+        Assert.Equal("原始标题", row.ListTitle);
+        Assert.Equal("下一行", row.ListDetail);
+        Assert.Equal(text, row.Item.Text);
+        var file = new ShelfRow(ShelfItem.FromPath(@"D:\项目\常用清单.csv"), 1);
+        Assert.StartsWith("CSV", file.ListDetail);
+        Assert.Equal(file.Item.Path, file.DetailTip);
     }
 
     [Fact]

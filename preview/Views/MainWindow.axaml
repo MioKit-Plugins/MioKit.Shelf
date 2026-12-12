@@ -1,24 +1,83 @@
 <shad:ShadWindow xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:shad="https://github.com/tiny-isle/Ti.Avalonia.Shadcn"
                  x:Class="Shelf.Preview.Views.MainWindow"
-                 Title="中转站 · 独立预览" Width="460" Height="420" MinWidth="380" MinHeight="380"
+                 FontFamily="Noto Sans SC, Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
+                 Title="中转站 · 独立预览" Width="372" Height="400" MinWidth="320" MinHeight="350"
                  WindowStartupLocation="CenterScreen" CanPin="True"
+                 Foreground="{DynamicResource ShadForegroundBrush}"
                  Background="{DynamicResource ShadBackgroundBrush}">
-    <Grid Margin="24,10,24,20" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="14">
-        <TextBlock FontSize="21" FontWeight="SemiBold" Text="试用悬浮中转站" />
-        <TextBlock Grid.Row="1" TextWrapping="Wrap" Foreground="{DynamicResource ShadMutedForegroundBrush}"
-                   Text="拖到屏幕侧边把手即可暂存。选中材料后，尝试把正文或附件拖到下方接收区。预览数据与 MioKit 独立。" />
-        <WrapPanel Grid.Row="2">
-            <Button Content="打开中转站" Click="Open" Margin="0,0,8,6" />
-            <Button Content="添加示例" Classes="Outline" Click="Add" Margin="0,0,8,6" />
-            <Button Content="切换主题" Classes="Outline" Click="SwitchTheme" Margin="0,0,0,6" />
-        </WrapPanel>
-        <Border Grid.Row="3" Padding="16" BorderThickness="1" BorderBrush="{DynamicResource ShadBorderBrush}"
-                Background="{DynamicResource ShadMutedBrush}" CornerRadius="{DynamicResource ShadCornerRadiusLarge}"
-                x:Name="Receiver" DragDrop.AllowDrop="True">
-            <ScrollViewer><SelectableTextBlock x:Name="Received" TextWrapping="Wrap"
-                Text="在这里松开鼠标，查看收到的正文或附件名。" /></ScrollViewer>
+    <shad:ShadWindow.Styles>
+        <Style Selector="Button.demo">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ShadInformationForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.demo:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-90}" />
+        </Style>
+        <Style Selector="Button.demo:pressed">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-80}" />
+        </Style>
+        <Style Selector="Border#Receiver">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-5}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ShadInformationBrush-20}" />
+        </Style>
+        <Style Selector="Border#Receiver.active">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-15}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ShadInformationBrush}" />
+        </Style>
+    </shad:ShadWindow.Styles>
+    <Grid Margin="20,8,20,16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4">
+            <TextBlock Text="试试拖放" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="Ghost Sm" Click="SwitchTheme" Padding="8,0" Margin="0,0,-8,0"
+                    Foreground="{DynamicResource ShadMutedForegroundBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <LucideIcon Kind="SunMoon" Size="15" Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+                    <TextBlock Text="切换主题" FontSize="12" />
+                </StackPanel>
+            </Button>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Foreground="{DynamicResource ShadMutedForegroundBrush}"
+                       FontSize="13" Text="添加示例后，从中转站拖出正文或附件。" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Classes="demo" Click="Add" HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <LucideIcon Kind="Plus" Size="16" Foreground="{DynamicResource ShadInformationForegroundBrush}" />
+                    <TextBlock Text="添加示例" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Classes="Secondary" Click="Open" HorizontalAlignment="Stretch"
+                    Foreground="{DynamicResource ShadForegroundBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <LucideIcon Kind="Layers" Size="16" Foreground="{DynamicResource ShadForegroundBrush}" />
+                    <TextBlock Text="打开中转站" Foreground="{DynamicResource ShadForegroundBrush}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <Border Grid.Row="2" x:Name="Receiver" BorderThickness="1" DragDrop.AllowDrop="True"
+                CornerRadius="{DynamicResource ShadCornerRadiusLarge}">
+            <Grid>
+                <StackPanel x:Name="Hint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6"
+                            IsHitTestVisible="False">
+                    <Border Background="{DynamicResource ShadInformationBrush-10}" Width="44" Height="44"
+                            CornerRadius="{DynamicResource ShadCornerRadiusLarge}" HorizontalAlignment="Center" Margin="0,0,0,4">
+                        <LucideIcon Kind="Inbox" Size="23" Foreground="{DynamicResource ShadInformationBrush}" />
+                    </Border>
+                    <TextBlock HorizontalAlignment="Center" Text="将内容拖到这里" FontWeight="SemiBold" />
+                    <TextBlock HorizontalAlignment="Center" Text="仅显示正文或附件名" FontSize="12"
+                               Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+                </StackPanel>
+                <ScrollViewer x:Name="Result" IsVisible="False" Padding="14">
+                    <SelectableTextBlock x:Name="Received" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Grid>
         </Border>
-        <TextBlock Grid.Row="4" x:Name="Status" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="6" Height="18"
+              TextElement.Foreground="{DynamicResource ShadMutedForegroundBrush}">
+            <LucideIcon Kind="Info" Size="14" Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+            <TextBlock Grid.Column="1" x:Name="Status" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite"
+                       Text="试用数据独立，关闭此窗口即可退出。" />
+        </Grid>
     </Grid>
 </shad:ShadWindow>

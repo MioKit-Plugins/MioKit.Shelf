@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using MioKit.Shelf.Desktop;
 using MioKit.Shelf.Domain;
+using MioKit.Shelf.Floating;
 using MioKit.Shelf.Panel;
 using MioKit.Shelf.Storage;
 using MioKit.Shelf.Transfer;
@@ -48,7 +49,7 @@ internal static class NativeCheck
         var store = new ShelfStore(root);
         var session = new ShelfSession();
         using var model = new ShelfPanelViewModel(session, transfer);
-        var window = new ShelfWindow { Opacity = 0, ShowActivated = false };
+        var window = Hidden<ShelfWindow>();
         window.Setup(model, new(KeepOpen: true), true, _ => { });
         window.Show();
         try
@@ -124,17 +125,8 @@ internal static class NativeCheck
             await File.WriteAllTextAsync(Path.Combine(output, "browser-fixture.json"),
                 System.Text.Json.JsonSerializer.Serialize(fixture), token);
 
-            foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
-            {
-                Application.Current!.RequestedThemeVariant = variant;
-                window.UpdateLayout();
-                await Task.Delay(500, token);
-                using var frame = new RenderTargetBitmap(PixelSize.FromSize(window.Bounds.Size, 1.5), new Vector(144, 144));
-                // Render the window template without the zero opacity used by the native test window.
-                frame.Render(window.GetVisualChildren().First());
-                frame.Save(Path.Combine(output, variant == ThemeVariant.Dark ? "dark.png" : "light.png"),
-                    PngBitmapEncoderOptions.Default);
-            }
+            await RenderPairAsync(window, output, "", token);
+            await RenderExamplesAsync(root, output, transfer, token);
 
             var ids = board.Items.Select(i => i.Id).ToArray();
             board.Clear();
@@ -149,6 +141,135 @@ internal static class NativeCheck
             Require(await File.ReadAllTextAsync(files[2], token) == "项目", "Original changed");
         }
         finally { window.Close(); }
+    }
+
+    private static T Hidden<T>() where T : Window, new() => new()
+    {
+        Opacity = 0, ShowActivated = false, ShowInTaskbar = false, Topmost = false,
+        WindowStartupLocation = WindowStartupLocation.Manual, Position = new PixelPoint(-30000, -30000)
+    };
+
+    private static async Task RenderPairAsync(Window window, string output, string prefix, CancellationToken token)
+    {
+        foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            await Task.Delay(250, token);
+            // Decode is asynchronous. Never publish an apparently empty thumbnail while waiting for I/O.
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                window.UpdateLayout();
+                var images = window.GetVisualDescendants().OfType<ShelfImage>()
+                    .Where(i => i.IsEffectivelyVisible && i.SourcePath != null).ToArray();
+                Require(!images.Any(i => i.Failed), "Preview fixture image did not decode");
+                if (images.All(i => i.Source != null)) break;
+                await Task.Delay(16, token);
+            }
+
+            var name = prefix + (theme == ThemeVariant.Dark ? "dark.png" : "light.png");
+            using var frame = new RenderTargetBitmap(PixelSize.FromSize(window.Bounds.Size, 1.5), new Vector(144, 144));
+            // Render the template without the zero opacity used by the offscreen host.
+            frame.Render(window.GetVisualChildren().First());
+            frame.Save(Path.Combine(output, name), PngBitmapEncoderOptions.Default);
+        }
+    }
+
+    private static async Task RenderExamplesAsync(string root, string output, ShelfTransfer transfer, CancellationToken token)
+    {
+        // Separate fixtures keep the transfer, browser and restart checks independent of visual examples.
+        var session = new ShelfSession();
+        using var model = new ShelfPanelViewModel(session, transfer);
+        var window = Hidden<ShelfWindow>();
+        window.Setup(model, new(KeepOpen: true), true, _ => { });
+        window.Show();
+        try
+        {
+            await RenderPairAsync(window, output, "empty-", token);
+            var board = session.Create("六月运营月报");
+            var folder = Directory.CreateDirectory(Path.Combine(root, "运营资料", "月报")).FullName;
+            var images = Directory.CreateDirectory(Path.Combine(folder, "配图素材"));
+            var chart = Path.Combine(folder, "每周访问趋势.png");
+            var csv = Path.Combine(folder, "渠道明细.csv");
+            WriteVisitsChart(chart);
+            await File.WriteAllTextAsync(csv, "来源,访问量\n搜索,3892\n推荐,1537\n直接,971", token);
+            var image = ShelfItem.FromImage(chart, isCached: false);
+            var text = ShelfItem.FromText("周五前确认渠道数据\n\n  1. 核对搜索和推荐流量\n  2. 补上活动期间的访问趋势");
+            board.Add([text, image, ShelfItem.FromPath(csv), ShelfItem.FromPath(images.FullName, isDirectory: true),
+                ShelfItem.FromText("本月共收到 128 份读者反馈。")]);
+            await RenderPairAsync(window, output, "unselected-", token);
+            model.Select(model.Rows.Single(row => row.Item == image));
+            Require(model.Single?.Item == image, "Single image not selected");
+            await RenderPairAsync(window, output, "single-", token);
+
+            foreach (var item in new[] { image, text })
+            {
+                var card = Hidden<FloatingWindow>();
+                card.Initialize(new FloatingCardModel(board, item), transfer, preview: true);
+                card.Show();
+                try
+                {
+                    await RenderPairAsync(card, output, item.Kind == ShelfKind.Image ? "floating-image-" : "floating-text-", token);
+                }
+                finally { card.Close(); }
+            }
+
+            window.Width = window.MinWidth;
+            var narrow = session.Create("六月运营月报与读者满意度调查明细（第三轮复核）");
+            var responses = Directory.CreateDirectory(Path.Combine(folder, "问卷导出"));
+            var items = new List<ShelfItem>();
+            for (int i = 1; i <= 128; i++)
+            {
+                var path = Path.Combine(responses.FullName, $"六月读者满意度调查第 {i:D3} 份完整答卷.csv");
+                await File.WriteAllTextAsync(path, $"编号,评分\n{i},{3 + i % 3}", token);
+                items.Add(ShelfItem.FromPath(path));
+                items.Add(ShelfItem.FromText($"读者 {i:D3} 的反馈已整理，等待运营同事复核。"));
+            }
+            narrow.Add(items);
+            model.SelectAll();
+            Require(model.Plan() is { Attachments.Count: 128, Texts.Count: 128 }, "Narrow selection size");
+            window.UpdateLayout();
+            window.ShelfView.FindControl<ItemsControl>("Cards")?.ScrollIntoView(0);
+            await RenderPairAsync(window, output, "narrow-", token);
+            Require(Math.Abs(window.Bounds.Width - window.MinWidth) < 1, "Minimum width not applied");
+        }
+        finally { window.Close(); }
+    }
+
+    // A legible example for the image card. Weekly counts match the channel totals in 渠道明细.csv.
+    private static void WriteVisitsChart(string path)
+    {
+        using var bitmap = new SKBitmap(680, 420);
+        using var canvas = new SKCanvas(bitmap);
+        using var ink = new SKPaint { IsAntialias = true };
+        using var typeface = SKTypeface.FromFamilyName("Microsoft YaHei UI");
+        using var title = new SKFont(typeface, 30);
+        using var label = new SKFont(typeface, 21);
+        var navy = new SKColor(24, 50, 74);
+        var teal = new SKColor(13, 131, 128);
+        var muted = new SKColor(78, 102, 124);
+        canvas.Clear(new SKColor(240, 247, 249));
+        ink.Color = navy;
+        canvas.DrawText("每周访问量", 44, 61, SKTextAlign.Left, title, ink);
+        ink.Color = muted;
+        canvas.DrawText("6 月合计   6,400 次", 636, 59, SKTextAlign.Right, label, ink);
+        ink.Color = new SKColor(201, 219, 229);
+        for (int y = 110; y <= 350; y += 60) canvas.DrawLine(44, y, 636, y, ink);
+        int[] counts = [1112, 1464, 1752, 2072];
+        for (var i = 0; i < counts.Length; i++)
+        {
+            var x = 118 + i * 148;
+            var top = 350 - counts[i] / 10f;
+            ink.Color = i == counts.Length - 1 ? teal : new SKColor(100, 169, 211);
+            canvas.DrawRoundRect(new SKRect(x - 40, top, x + 40, 350), 8, 8, ink);
+            ink.Color = navy;
+            canvas.DrawText($"{counts[i]}", x, top - 13, SKTextAlign.Center, label, ink);
+            ink.Color = muted;
+            canvas.DrawText($"第 {i + 1} 周", x, 388, SKTextAlign.Center, label, ink);
+        }
+        using var output = File.Create(path);
+        Require(bitmap.Encode(output, SKEncodedImageFormat.Png, 100), "Monthly report chart encoding");
     }
 
     // Reuse the same incoming path for two visibly different captures, as clipboard providers often do.

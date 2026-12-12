@@ -10,6 +10,8 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
 {
     private readonly ShelfSession _session;
     private Guid _boardId;
+    private Dictionary<Guid, long> _captureOrder = [];
+    private long _nextCapture;
     private readonly Dictionary<Guid, Task> _pendingByBoard = [];
     private readonly HashSet<Guid> _selected = [];
     private Guid? _anchor;
@@ -56,8 +58,8 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
     public bool CanClose => Boards.Count > 1;
     public bool IsEmpty => Rows.Count == 0;
     public bool IsFiltered => Filter != ShelfFilter.All;
-    public string EmptyTitle => IsFiltered ? "这一类还没有内容" : "拖到这里暂存";
-    public string EmptyHint => IsFiltered ? "切换到全部，或继续拖入内容" : "接收文件、文字和图片，也可以按 Ctrl + V";
+    public string EmptyTitle => IsFiltered ? "这一类还没有内容" : "拖到这里，稍后取用";
+    public string EmptyHint => IsFiltered ? "切换到全部，或继续拖入内容" : "文件、文字和图片都可以放进来";
     public string StorageHint => RestoreOnStartup ? "下次启动恢复" : "退出 MioKit 后清空";
     public int SelectedCount => _selected.Count;
     public bool HasSelection => SelectedCount > 0;
@@ -68,7 +70,7 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
     public string DragLabel { get; private set; } = "";
     private string StatusSummary => Message.Length > 0 ? Message : HasSelection
         ? $"已选择 {SelectedCount} 项" : $"{Rows.Count} 项";
-    public string Status => $"{StatusSummary}  ·  {StorageHint}";
+    public string Status => IsEmpty && Message.Length == 0 ? StorageHint : $"{StatusSummary}  ·  {StorageHint}";
     public bool HasAttachments { get; private set; }
     public bool CanUngroup { get; private set; }
     public bool CanGroup => SelectedCount > 1;
@@ -120,7 +122,10 @@ public sealed partial class ShelfPanelViewModel : ObservableObject, IDisposable
                 Unavailable = previous.TryGetValue(item.Id, out var old) && old.Unavailable
             };
         }).ToArray();
-        ShelfRow.DistinguishSources(rows);
+        // Number same-second screenshots by arrival, retaining that order when the user sorts or filters.
+        _captureOrder = Board.Items.Where(i => i.IsCached).ToDictionary(i => i.Id,
+            i => _captureOrder.TryGetValue(i.Id, out var sequence) ? sequence : ++_nextCapture);
+        ShelfRow.DistinguishSources(rows, _captureOrder);
         Rows = rows;
         _selected.IntersectWith(Rows.Select(row => row.Item.Id));
         OnPropertyChanged(nameof(CurrentFilter));

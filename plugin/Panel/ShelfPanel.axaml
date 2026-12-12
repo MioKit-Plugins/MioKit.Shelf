@@ -5,78 +5,157 @@
              x:Class="MioKit.Shelf.Panel.ShelfPanel"
              x:DataType="p:ShelfPanelViewModel"
              x:CompileBindings="True"
+             FontFamily="Noto Sans SC, Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
              Focusable="True" DragDrop.AllowDrop="True"
              Background="{DynamicResource ShadBackgroundBrush}"
              Foreground="{DynamicResource ShadForegroundBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ShelfTextIconBrush" Color="{DynamicResource ShadSuccessColor}" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ShelfTextIconBrush" Color="{DynamicResource ShadSuccessForegroundColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="TextBlock.sub">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource ShadMutedForegroundBrush}" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <Style Selector="TextBlock.itemTitle">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.itemTitle.path">
+            <Setter Property="TextTrimming" Value="PrefixCharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock#StatusText">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="TextBlock#StatusText.empty">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Margin" Value="50,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.kbd">
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadiusSmall}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ShadBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource ShadMutedBrush-40}" />
+        </Style>
         <Style Selector="Button.tab">
-            <Setter Property="Padding" Value="2,0" />
-            <Setter Property="Foreground" Value="{DynamicResource ShadMutedForegroundBrush}" />
+            <Setter Property="Padding" Value="1,0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Height" Value="30" />
+            <Setter Property="Height" Value="32" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Margin" Value="1,0" />
         </Style>
         <Style Selector="TextBlock.filterActive">
-            <Setter Property="Foreground" Value="{DynamicResource ShadForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ShadInformationBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Border.row">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadius}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadiusLarge}" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Border.row:pointerover">
-            <Setter Property="Background" Value="{DynamicResource ShadMutedBrush-50}" />
+            <Setter Property="Background" Value="{DynamicResource ShadMutedBrush-70}" />
         </Style>
         <Style Selector="Border.row.selected">
-            <Setter Property="BorderBrush" Value="{DynamicResource ShadPrimaryBrush-25}" />
-            <Setter Property="Background" Value="{DynamicResource ShadPrimaryBrush-5}" />
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-10}" />
+        </Style>
+        <Style Selector="Border.row.selected:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-15}" />
         </Style>
         <Style Selector="Border.row.target">
-            <Setter Property="BorderBrush" Value="{DynamicResource ShadRingBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ShadInformationBrush}" />
         </Style>
         <Style Selector="Border.type">
             <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-10}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadInformationBrush}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadius}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadiusLarge}" />
+        </Style>
+        <Style Selector="Border.type LucideIcon">
+            <Setter Property="Foreground" Value="{DynamicResource ShadInformationBrush}" />
         </Style>
         <Style Selector="Border.type.folder">
             <Setter Property="Background" Value="{DynamicResource ShadWarningBrush-15}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadWarningBrush}" />
+        </Style>
+        <Style Selector="Border.type.folder LucideIcon">
+            <Setter Property="Foreground" Value="{DynamicResource ShadWarningBrush}" />
         </Style>
         <Style Selector="Border.type.text">
-            <Setter Property="Background" Value="{DynamicResource ShadSuccessBrush-10}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ShadSuccessBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ShadSuccessBrush-15}" />
+        </Style>
+        <Style Selector="Border.type.text LucideIcon">
+            <Setter Property="Foreground" Value="{DynamicResource ShelfTextIconBrush}" />
+        </Style>
+        <Style Selector="Border.paper">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="54" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ShadBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ShadCardBrush}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ShadCornerRadiusLarge}" />
         </Style>
         <Style Selector="Button.tool">
             <Setter Property="Foreground" Value="{DynamicResource ShadMutedForegroundBrush}" />
         </Style>
+        <Style Selector="Button.reveal">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.1" /></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.row:pointerover Button.reveal, Border.row:focus-within Button.reveal">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ShadInformationForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.action:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-90}" />
+        </Style>
+        <Style Selector="Button.action:pressed">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-80}" />
+        </Style>
+        <Style Selector="Button.tint">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-10}" />
+            <Setter Property="Foreground" Value="{DynamicResource ShadInformationBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.tint:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ShadInformationBrush-15}" />
+        </Style>
     </UserControl.Styles>
     <Grid>
-        <Grid x:Name="Main" RowDefinitions="50,36,*,78" Margin="12,0">
-            <Grid ColumnDefinitions="*,32,32,Auto" ColumnSpacing="3" VerticalAlignment="Center">
-                <Button x:Name="BoardPicker" Classes="Ghost Sm" AutomationProperties.Name="切换中转站"
-                        Click="ChooseBoard" HorizontalAlignment="Stretch" Padding="7,0" HorizontalContentAlignment="Stretch">
-                    <Grid ColumnDefinitions="18,*,16" ColumnSpacing="6">
-                        <LucideIcon Kind="Layers" Size="16" />
+        <Grid x:Name="Main" RowDefinitions="50,36,*,84" Margin="16,0">
+            <Grid ColumnDefinitions="*,32,32,Auto" ColumnSpacing="2" VerticalAlignment="Center">
+                <Grid HorizontalAlignment="Left" VerticalAlignment="Center" Height="38">
+                    <Button x:Name="BoardPicker" Classes="Ghost Sm" AutomationProperties.Name="切换中转站"
+                            ToolTip.Tip="{Binding BoardName}" Click="ChooseBoard" Height="38" Padding="0"
+                            HorizontalAlignment="Stretch" />
+                    <Grid ColumnDefinitions="20,*,16" ColumnSpacing="7" Margin="5,0" IsHitTestVisible="False">
+                        <LucideIcon Kind="Layers" Size="18" Foreground="{DynamicResource ShadInformationBrush}" />
                         <TextBlock x:Name="BoardName" Grid.Column="1" Text="{Binding BoardName}" TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding BoardName}" FontWeight="SemiBold" />
-                        <LucideIcon Grid.Column="2" Kind="ChevronDown" Size="14" />
+                                   FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <LucideIcon x:Name="BoardArrow" Grid.Column="2" Kind="ChevronDown" Size="15" Foreground="{DynamicResource ShadMutedForegroundBrush}" />
                     </Grid>
-                </Button>
-                <Button Grid.Column="1" Classes="Ghost IconSm" ToolTip.Tip="新建中转站"
+                </Grid>
+                <Button x:Name="AddBoard" Grid.Column="1" Classes="Ghost IconSm" ToolTip.Tip="新建中转站"
                         AutomationProperties.Name="新建中转站" Click="NewBoard">
                     <shad:ShadIcon.Icon><LucideIcon Kind="Plus" Size="17" /></shad:ShadIcon.Icon>
                 </Button>
                 <Button Grid.Column="2" Classes="Ghost IconSm" ToolTip.Tip="管理当前站" AutomationProperties.Name="管理当前站">
-                    <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="17" /></shad:ShadIcon.Icon>
+                    <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="18" /></shad:ShadIcon.Icon>
                     <Button.Flyout>
                         <MenuFlyout Opened="MenuOpened" Closed="MenuClosed">
                             <MenuItem Header="复制下一条（可绑定热键）" Click="CopyNext" />
@@ -86,15 +165,15 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button Grid.Column="3" Classes="Secondary Sm" Foreground="{DynamicResource ShadSecondaryForegroundBrush}" ToolTip.Tip="暂存剪贴板内容  Ctrl + V" Click="Paste">
+                <Button Grid.Column="3" Classes="Sm tint" ToolTip.Tip="暂存剪贴板内容  Ctrl + V"
+                        Height="32" Margin="6,0,0,0" Click="Paste" Padding="12,0">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <LucideIcon Kind="ClipboardPaste" Size="15" />
-                        <TextBlock Text="粘贴" />
+                        <LucideIcon Kind="ClipboardPaste" Size="15" Foreground="{DynamicResource ShadInformationBrush}" />
+                        <TextBlock Text="粘贴" FontSize="13" FontWeight="Medium" />
                     </StackPanel>
                 </Button>
             </Grid>
-            <Border Grid.Row="1" Background="{DynamicResource ShadMutedBrush}"
-                    CornerRadius="{DynamicResource ShadCornerRadiusLarge}" Padding="2,3">
+            <Border Grid.Row="1" BorderBrush="{DynamicResource ShadBorderBrush-70}" BorderThickness="0,0,0,1">
                 <ItemsControl ItemsSource="{Binding Categories}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
@@ -102,16 +181,17 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="p:ShelfCategory">
                             <Grid>
-                                <Border IsVisible="{Binding Active}" Background="{DynamicResource ShadCardBrush}"
-                                        CornerRadius="{DynamicResource ShadCornerRadius}" BoxShadow="{DynamicResource ShadShadowXs}" />
+                                <Border IsVisible="{Binding Active}" Background="{DynamicResource ShadBackgroundBrush}"
+                                        BorderThickness="0,0,0,2.5" BorderBrush="{DynamicResource ShadInformationBrush}"
+                                        Margin="16,0,16,0" />
                                 <Button Classes="Ghost Sm tab"
                                         Command="{Binding $parent[p:ShelfPanel].((p:ShelfPanelViewModel)DataContext).ShowFilterCommand}"
                                         CommandParameter="{Binding Filter}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
                                         <TextBlock Text="{Binding Name}" Classes="sub" Classes.filterActive="{Binding Active}"
-                                                   FontSize="14" VerticalAlignment="Center" />
+                                                   FontSize="13" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Count}" Classes="sub" Classes.filterActive="{Binding Active}"
-                                                   Opacity="0.75" FontSize="11" VerticalAlignment="Center" />
+                                                   FontSize="11" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -119,7 +199,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
-            <Grid Grid.Row="2" Margin="0,8,0,6">
+            <Grid Grid.Row="2" Margin="-4,9,-4,6">
                 <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="Cards" ItemsSource="{Binding Rows}" HorizontalAlignment="Stretch">
                         <ItemsControl.ItemsPanel>
@@ -127,31 +207,35 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="p:ShelfRow">
-                                <Border Classes="row" Classes.selected="{Binding Selected}" Classes.target="{Binding MoveTarget}"
-                                        Height="59" Margin="0,1" Padding="0,0,5,0" PointerPressed="RowPress" ContextRequested="RowMenu">
-                                    <Grid ColumnDefinitions="22,36,*,28,28,28" ColumnSpacing="1">
+                                <Border x:Name="RowCard" Classes="row" Classes.selected="{Binding Selected}" Classes.target="{Binding MoveTarget}"
+                                        Height="60" Margin="0,2" Padding="0,0,6,0" PointerPressed="RowPress" ContextRequested="RowMenu">
+                                    <Grid ColumnDefinitions="22,40,*,26,26,28" ColumnSpacing="1">
                                         <Border x:Name="Grip" Background="Transparent" Cursor="SizeNorthSouth"
                                                 ToolTip.Tip="拖动调整顺序" PointerPressed="HandlePress">
-                                            <LucideIcon Kind="GripVertical" Size="15" Opacity="0.5" />
+                                            <LucideIcon Kind="GripVertical" Size="14" Foreground="{DynamicResource ShadMutedForegroundBrush-45}" />
                                         </Border>
-                                        <Border Grid.Column="1" Classes="type" Classes.text="{Binding IsText}"
-                                                Classes.folder="{Binding IsFolder}" Width="36" Height="36" ClipToBounds="True">
-                                            <Grid>
-                                                <LucideIcon Kind="{Binding Icon}" Size="19" />
-                                                <p:ShelfImage MaxEdge="96" SourcePath="{Binding ThumbnailPath}" Stretch="UniformToFill" />
-                                                <Button x:Name="Thumbnail" Classes="Ghost Sm" Margin="0" Height="36" Width="36" HorizontalAlignment="Stretch"
-                                                        VerticalAlignment="Stretch" Padding="0" Click="ToggleRow"
-                                                        AutomationProperties.Name="勾选此项" ToolTip.Tip="勾选或取消此项">
-                                                    <Border Background="{DynamicResource ShadPrimaryBrush}" Width="16" Height="16" Margin="17,16,0,0"
-                                                            IsVisible="{Binding Selected}" CornerRadius="{DynamicResource ShadCornerRadius}">
-                                                        <LucideIcon Kind="Check" Size="12" Foreground="{DynamicResource ShadPrimaryForegroundBrush}" />
-                                                    </Border>
-                                                </Button>
-                                            </Grid>
-                                        </Border>
-                                        <Grid Grid.Column="2" RowDefinitions="21,19" Margin="9,0,4,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}" TextTrimming="CharacterEllipsis"
-                                                       FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
+                                        <Grid Grid.Column="1" Width="40" Height="40">
+                                            <Border Classes="type" Classes.text="{Binding IsText}" Classes.folder="{Binding IsFolder}"
+                                                    ClipToBounds="True">
+                                                <Grid>
+                                                    <LucideIcon Kind="{Binding Icon}" Size="21" StrokeWidth="1.7" />
+                                                    <p:ShelfImage x:Name="ThumbImage" MaxEdge="112" SourcePath="{Binding ThumbnailPath}" Stretch="UniformToFill" />
+                                                </Grid>
+                                            </Border>
+                                            <Button x:Name="Thumbnail" Classes="Ghost Sm" Height="40" Width="40" Padding="0"
+                                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="ToggleRow"
+                                                    AutomationProperties.Name="勾选此项" ToolTip.Tip="勾选或取消此项" />
+                                            <Border Background="{DynamicResource ShadInformationBrush}" Width="17" Height="17"
+                                                    BorderThickness="1.5" BorderBrush="{DynamicResource ShadBackgroundBrush}"
+                                                    Margin="0,0,-3,-3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    IsVisible="{Binding Selected}" IsHitTestVisible="False"
+                                                    CornerRadius="{DynamicResource ShadCornerRadiusBigLarge}">
+                                                <LucideIcon Kind="Check" StrokeWidth="3" Size="10" Foreground="{DynamicResource ShadInformationForegroundBrush}" />
+                                            </Border>
+                                        </Grid>
+                                        <Grid Grid.Column="2" RowDefinitions="23,18" Margin="12,0,4,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="RowTitle" Text="{Binding ListTitle}" ToolTip.Tip="{Binding Title}" Classes="itemTitle" Classes.path="{Binding IsExternal}"
+                                                       FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
                                             <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*">
                                                 <Button Classes="Ghost Xs" Height="19" Padding="0,0,5,0" IsVisible="{Binding IsGrouped}"
                                                         ToolTip.Tip="选择整组" Click="SelectGroup">
@@ -165,21 +249,27 @@
                                                         Background="{DynamicResource ShadDangerBrush}" IsVisible="{Binding Unavailable}">
                                                     <TextBlock Text="不可用" FontSize="11" Foreground="{DynamicResource ShadDangerForegroundBrush}" />
                                                 </Border>
-                                                <TextBlock Grid.Column="2" Classes="sub" Text="{Binding Detail}"
+                                                <TextBlock Grid.Column="2" Classes="sub" Text="{Binding ListDetail}" IsVisible="{Binding !ShowDimensions}"
                                                            ToolTip.Tip="{Binding DetailTip}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowDimensions}"
+                                                            ToolTip.Tip="{Binding DetailTip}" VerticalAlignment="Center">
+                                                    <TextBlock Classes="sub" Text="PNG" />
+                                                    <TextBlock Classes="sub" Text="·" />
+                                                    <TextBlock Classes="sub" Text="{Binding #ThumbImage.Dimensions}" />
+                                                </StackPanel>
                                             </Grid>
                                         </Grid>
-                                        <Button Grid.Column="3" Classes="Ghost IconXs tool" Click="PreviewRow"
+                                        <Button x:Name="QuickPreview" Grid.Column="3" Classes="Ghost IconXs tool reveal" Click="PreviewRow"
                                                 AutomationProperties.Name="预览" ToolTip.Tip="预览  Space">
-                                            <shad:ShadIcon.Icon><LucideIcon Kind="Eye" Size="15" /></shad:ShadIcon.Icon>
+                                            <shad:ShadIcon.Icon><LucideIcon Kind="Eye" Size="16" /></shad:ShadIcon.Icon>
                                         </Button>
-                                        <Button Grid.Column="4" Classes="Ghost IconXs tool" Click="CopyRow"
+                                        <Button x:Name="QuickCopy" Grid.Column="4" Classes="Ghost IconXs tool reveal" Click="CopyRow"
                                                 AutomationProperties.Name="复制此项" ToolTip.Tip="复制此项">
-                                            <shad:ShadIcon.Icon><LucideIcon Kind="Copy" Size="15" /></shad:ShadIcon.Icon>
+                                            <shad:ShadIcon.Icon><LucideIcon Kind="Copy" Size="16" /></shad:ShadIcon.Icon>
                                         </Button>
                                         <Button Grid.Column="5" Classes="Ghost IconXs tool" AutomationProperties.Name="更多操作"
                                                 ToolTip.Tip="更多操作">
-                                            <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="16" /></shad:ShadIcon.Icon>
+                                            <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="18" /></shad:ShadIcon.Icon>
                                             <Button.Flyout>
                                                 <MenuFlyout Opened="MenuOpened" Closed="MenuClosed">
                                                     <MenuItem Header="单独悬浮" Click="FloatRow" />
@@ -199,45 +289,84 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-                <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="7">
-                    <Border Width="54" Height="48" Background="{DynamicResource ShadPrimaryBrush-5}" Margin="0,0,0,4"
-                            CornerRadius="{DynamicResource ShadCornerRadiusBigLarge}">
-                        <LucideIcon Kind="Inbox" Size="27" StrokeWidth="1.5" />
-                    </Border>
-                    <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="15" />
-                    <TextBlock Classes="sub" Text="{Binding EmptyHint}" HorizontalAlignment="Center" />
+                <StackPanel IsVisible="{Binding IsEmpty}" IsHitTestVisible="False" VerticalAlignment="Center"
+                            HorizontalAlignment="Center" Spacing="7">
+                    <Viewbox MaxWidth="138" MaxHeight="88" Margin="0,0,0,8">
+                        <Grid Width="148" Height="88">
+                            <Ellipse Width="134" Height="18" Fill="{DynamicResource ShadInformationBrush-5}"
+                                     VerticalAlignment="Bottom" />
+                            <Border Classes="paper" HorizontalAlignment="Left" RenderTransform="rotate(-16deg)" Margin="14,8,0,0">
+                                <LucideIcon Kind="Image" StrokeWidth="1.6" Size="23" Foreground="{DynamicResource ShelfTextIconBrush}" />
+                            </Border>
+                            <Border Classes="paper" HorizontalAlignment="Right" RenderTransform="rotate(16deg)" Margin="0,8,14,0">
+                                <LucideIcon Kind="Folder" StrokeWidth="1.6" Size="23" Foreground="{DynamicResource ShadWarningBrush}" />
+                            </Border>
+                            <Border Classes="paper" Width="48" Height="60" Margin="0,0,0,14" BorderBrush="{DynamicResource ShadInformationBrush-20}">
+                                <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Border Width="25" Height="4" CornerRadius="{DynamicResource ShadCornerRadiusSmall}" Background="{DynamicResource ShadInformationBrush}" />
+                                    <Border Width="25" Height="3" CornerRadius="{DynamicResource ShadCornerRadiusSmall}" Background="{DynamicResource ShadInformationBrush-35}" />
+                                    <Border Width="17" Height="3" HorizontalAlignment="Left" CornerRadius="{DynamicResource ShadCornerRadiusSmall}" Background="{DynamicResource ShadInformationBrush-35}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Viewbox>
+                    <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="16" />
+                    <TextBlock Classes="sub" Text="{Binding EmptyHint}" HorizontalAlignment="Center" FontSize="13" />
                 </StackPanel>
             </Grid>
-            <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ShadBorderBrush}">
-                <Grid RowDefinitions="31,36" Margin="0,2,0,8">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="sub" x:Name="StatusText" Text="{Binding Status}" ToolTip.Tip="{Binding Status}"
+            <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ShadBorderBrush-75}">
+                <Grid RowDefinitions="34,36" Margin="0,1,0,10">
+                    <Grid ColumnDefinitions="74,*,48" ColumnSpacing="4">
+                        <Button Classes="Ghost Xs" HorizontalAlignment="Left" IsEnabled="{Binding !IsEmpty}"
+                                IsVisible="{Binding !IsEmpty}" Command="{Binding ToggleAllCommand}" Padding="2,0"
+                                ToolTip.Tip="全选当前分类  Ctrl + A" AutomationProperties.Name="{Binding SelectLabel}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <Grid Width="14" Height="14">
+                                    <LucideIcon Kind="Square" Size="14" IsVisible="{Binding !AllSelected}"
+                                                Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+                                    <LucideIcon Kind="SquareCheck" Size="14" IsVisible="{Binding AllSelected}"
+                                                Foreground="{DynamicResource ShadInformationBrush}" />
+                                </Grid>
+                                <TextBlock Text="{Binding SelectLabel}" FontWeight="Medium" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="sub" Classes.empty="{Binding IsEmpty}" x:Name="StatusText" Text="{Binding Status}" ToolTip.Tip="{Binding Status}"
                                    AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Classes="Ghost Xs" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
-                                ToolTip.Tip="撤销移除或清空  Ctrl + Z">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <LucideIcon Kind="Undo2" Size="13" />
-                                <TextBlock Text="撤销" FontSize="12" />
+                        <Button x:Name="UndoButton" Grid.Column="2" Classes="Ghost Xs" Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}" IsEnabled="{Binding CanUndo}"
+                                Foreground="{DynamicResource ShadMutedForegroundBrush}" ToolTip.Tip="撤销移除或清空  Ctrl + Z" Padding="4,0">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <LucideIcon Kind="Undo2" Size="12" />
+                                <TextBlock Text="撤销" FontSize="12" FontWeight="Normal" />
                             </StackPanel>
                         </Button>
                     </Grid>
-                    <Grid Grid.Row="1" ColumnDefinitions="64,*,*,32" ColumnSpacing="6">
-                        <Button Classes="Ghost Sm" IsEnabled="{Binding !IsEmpty}" HorizontalAlignment="Stretch" Padding="2,0"
-                                Command="{Binding ToggleAllCommand}" Content="{Binding SelectLabel}" />
-                        <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Classes="sub" IsVisible="{Binding !HasSelection}"
-                                   Text="空格预览   ·   拖动条目取用" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                        <Button Grid.Column="1" Classes="Sm" Foreground="{DynamicResource ShadPrimaryForegroundBrush}" Click="CopyPrimary" x:Name="PrimaryButton" Padding="4,0"
-                                HorizontalAlignment="Stretch" IsVisible="{Binding HasSelection}" Content="{Binding CopyLabel}" />
-                        <Button Grid.Column="2" Classes="Secondary Sm" Foreground="{DynamicResource ShadSecondaryForegroundBrush}" x:Name="DragButton" Click="CopySecondary" Padding="4,0"
-                                HorizontalAlignment="Stretch" IsVisible="{Binding HasSelection}" ToolTip.Tip="拖动取用，点击复制">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <LucideIcon Kind="Grip" Size="14" />
-                                <TextBlock Text="{Binding DragLabel}" FontSize="13" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Spacing="8" IsVisible="{Binding !HasSelection}">
+                        <Border Classes="kbd"><TextBlock Text="Ctrl + V" Classes="sub" /></Border>
+                        <TextBlock Text="粘贴" Classes="sub" VerticalAlignment="Center" />
+                        <Border Classes="kbd" Margin="12,0,0,0"><TextBlock Text="空格" Classes="sub" /></Border>
+                        <TextBlock Text="预览" Classes="sub" VerticalAlignment="Center" />
+                        <Border Classes="kbd" Margin="12,0,0,0"><TextBlock Text="↑ ↓" Classes="sub" /></Border>
+                        <TextBlock Text="选择" Classes="sub" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*,32" ColumnSpacing="8" IsVisible="{Binding HasSelection}">
+                        <Button Grid.Column="0" Classes="Sm action" Click="CopyPrimary" x:Name="PrimaryButton" Padding="4,0"
+                                Height="36" HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <LucideIcon Kind="Copy" Size="15" Foreground="{DynamicResource ShadInformationForegroundBrush}" />
+                                <TextBlock Text="{Binding CopyLabel}" Foreground="{DynamicResource ShadInformationForegroundBrush}" FontSize="13" VerticalAlignment="Center" FontWeight="Medium" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="3" Classes="Ghost IconSm" IsVisible="{Binding HasSelection}"
+                        <Button Grid.Column="1" Classes="Secondary Sm" x:Name="DragButton" Foreground="{DynamicResource ShadSecondaryForegroundBrush}" Click="CopySecondary" Padding="4,0"
+                                Height="36" HorizontalAlignment="Stretch" ToolTip.Tip="拖动取用，点击复制">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <LucideIcon Kind="Grip" Size="15" Foreground="{DynamicResource ShadMutedForegroundBrush}" />
+                                <TextBlock Text="{Binding DragLabel}" Foreground="{DynamicResource ShadSecondaryForegroundBrush}" FontSize="13" VerticalAlignment="Center" FontWeight="Medium" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Classes="Ghost IconSm" IsVisible="{Binding HasSelection}"
                                 ToolTip.Tip="所选条目操作" AutomationProperties.Name="所选条目操作">
-                            <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="16" /></shad:ShadIcon.Icon>
+                            <shad:ShadIcon.Icon><LucideIcon Kind="Ellipsis" Size="18" /></shad:ShadIcon.Icon>
                             <Button.Flyout>
                                 <MenuFlyout Opened="MenuOpened" Closed="MenuClosed">
                                     <MenuItem Header="复制附件" IsVisible="{Binding HasAttachments}" Click="CopyAttachments" />
@@ -254,21 +383,21 @@
             </Border>
         </Grid>
         <Grid x:Name="PreviewPane" IsVisible="False" Background="{DynamicResource ShadBackgroundBrush}"
-              Margin="12,0" RowDefinitions="44,*,29,45">
+              Margin="16,0" RowDefinitions="48,*,30,48">
             <Grid ColumnDefinitions="32,*,32">
                 <Button Classes="Ghost IconSm" AutomationProperties.Name="返回" ToolTip.Tip="返回  Esc" Click="CloseOverlay">
                     <shad:ShadIcon.Icon><LucideIcon Kind="ArrowLeft" Size="17" /></shad:ShadIcon.Icon>
                 </Button>
-                <TextBlock Grid.Column="1" x:Name="PreviewTitle" FontWeight="SemiBold" Margin="8,0" VerticalAlignment="Center"
+                <TextBlock Grid.Column="1" x:Name="PreviewTitle" FontSize="15" FontWeight="SemiBold" Margin="8,0" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
                 <Button Grid.Column="2" Classes="Ghost IconSm" AutomationProperties.Name="单独悬浮" ToolTip.Tip="单独悬浮" Click="FloatPreview">
                     <shad:ShadIcon.Icon><LucideIcon Kind="SquareArrowOutUpRight" Size="16" /></shad:ShadIcon.Icon>
                 </Button>
             </Grid>
-            <Border Grid.Row="1" Background="{DynamicResource ShadMutedBrush-50}" CornerRadius="{DynamicResource ShadCornerRadius}"
-                    BorderThickness="1" BorderBrush="{DynamicResource ShadBorderBrush}">
+            <Border Grid.Row="1" Background="{DynamicResource ShadMutedBrush-45}" ClipToBounds="True"
+                    CornerRadius="{DynamicResource ShadCornerRadiusLarge}">
                 <Grid>
-                    <TextBox x:Name="Editor" TextWrapping="Wrap" AcceptsReturn="True" Classes="Embedded" Padding="12"
+                    <TextBox x:Name="Editor" TextWrapping="Wrap" AcceptsReturn="True" Classes="Embedded" Padding="14" FontSize="14" LineHeight="23"
                              VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
                     <ScrollViewer x:Name="ImageView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
@@ -279,37 +408,37 @@
             <TextBlock Grid.Row="2" Classes="sub" VerticalAlignment="Center" x:Name="PreviewStatus" />
             <TextBlock Grid.Row="2" Classes="sub" VerticalAlignment="Center" x:Name="ImageStatus"
                        Text="{Binding #FullImage.Dimensions}" />
-            <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
-                <Button x:Name="SaveButton" Classes="Outline Sm" Click="SavePreview" Content="另存为…" />
-                <Button Grid.Column="2" x:Name="EditButton" Classes="Outline Sm" Click="StartEdit" Content="编辑" />
-                <Button Grid.Column="2" x:Name="ZoomButton" Classes="Outline Sm" Click="ToggleZoom" Content="原始尺寸" />
-                <Button Grid.Column="3" x:Name="PreviewCopyButton" Classes="Sm" Click="CopyPreview" Content="复制" />
-                <Button Grid.Column="3" x:Name="CommitButton" Classes="Sm" Click="CommitEdit" Content="保存修改" />
+            <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+                <Button x:Name="SaveButton" Classes="Ghost Sm" Click="SavePreview" Content="另存为…" />
+                <Button Grid.Column="2" x:Name="EditButton" Classes="Sm tint" Click="StartEdit" Content="编辑" />
+                <Button Grid.Column="2" x:Name="ZoomButton" Classes="Sm tint" Click="ToggleZoom" Content="原始尺寸" />
+                <Button Grid.Column="3" x:Name="PreviewCopyButton" Classes="Sm action" Click="CopyPreview" Content="复制" />
+                <Button Grid.Column="3" x:Name="CommitButton" Classes="Sm action" Click="CommitEdit" Content="保存修改" />
             </Grid>
         </Grid>
         <Border x:Name="BoardLayer" IsVisible="False" Background="{DynamicResource ShadForegroundBrush-15}">
-            <Border Width="304" VerticalAlignment="Center" Padding="18"
-                    CornerRadius="{DynamicResource ShadCornerRadiusLarge}" Background="{DynamicResource ShadPopoverBrush}"
-                    BoxShadow="{DynamicResource ShadShadowMd}">
-                <Grid RowDefinitions="34,37,32,32">
+            <Grid Width="306" VerticalAlignment="Center">
+                <Border CornerRadius="{DynamicResource ShadCornerRadiusLarge}" Background="{DynamicResource ShadPopoverBrush}"
+                        BoxShadow="{DynamicResource ShadShadowMd}" />
+                <Grid RowDefinitions="34,40,32,32" Margin="20">
                     <TextBlock x:Name="BoardTitle" FontSize="16" FontWeight="SemiBold" />
                     <TextBox Grid.Row="1" x:Name="BoardInput" MaxLength="40" PlaceholderText="输入中转站名称" KeyDown="BoardKeyDown" />
                     <TextBlock Grid.Row="1" Text="其中的暂存内容会一起移除，无法撤销。" x:Name="CloseHint" TextWrapping="Wrap" />
                     <TextBlock Grid.Row="2" x:Name="BoardError" FontSize="12" AutomationProperties.LiveSetting="Polite"
                                Foreground="{DynamicResource ShadDangerBrush}" VerticalAlignment="Center" />
                     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                        <Button Classes="Outline Sm" Content="取消" Click="CloseOverlay" />
-                        <Button Classes="Sm" Content="确定" x:Name="ConfirmBoard" Click="SubmitBoard" />
+                        <Button Classes="Secondary Sm" Content="取消" Click="CloseOverlay" />
+                        <Button Classes="Sm action" Content="确定" x:Name="ConfirmBoard" Click="SubmitBoard" />
                     </StackPanel>
                 </Grid>
-            </Border>
+            </Grid>
         </Border>
-        <Border x:Name="DropLayer" Margin="10" IsVisible="False" IsHitTestVisible="False"
-                Background="{DynamicResource ShadBackgroundBrush-95}" BorderBrush="{DynamicResource ShadPrimaryBrush}"
+        <Border x:Name="DropLayer" Margin="14" IsVisible="False" IsHitTestVisible="False"
+                Background="{DynamicResource ShadBackgroundBrush-95}" BorderBrush="{DynamicResource ShadInformationBrush}"
                 BorderThickness="2" CornerRadius="{DynamicResource ShadCornerRadiusLarge}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
-                <LucideIcon Kind="Inbox" Size="32" />
-                <TextBlock x:Name="DropMessage" FontWeight="SemiBold" FontSize="15" Text="松开暂存" TextWrapping="Wrap" TextAlignment="Center" />
+                <LucideIcon Kind="Inbox" Size="34" Foreground="{DynamicResource ShadInformationBrush}" />
+                <TextBlock x:Name="DropMessage" Margin="16,0" FontWeight="SemiBold" FontSize="15" Text="松开暂存" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
         </Border>
     </Grid>
