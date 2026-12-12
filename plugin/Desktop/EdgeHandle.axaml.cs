@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform;
+using Lucide.Avalonia;
 using Interaction = Avalonia.Xaml.Interactivity.Interaction;
 using MioKit.Sdk.Behaviors;
 using MioKit.Shelf.Storage;
@@ -55,6 +56,8 @@ public partial class EdgeHandle : Window
     {
         _settings = settings;
         _count = count;
+        Surface.CornerRadius = _temporary != null ? new CornerRadius(12) :
+            settings.LeftEdge ? new CornerRadius(0, 12, 12, 0) : new CornerRadius(12, 0, 0, 12);
         UpdateLabel();
         if (!_moving) Place();
     }
@@ -62,10 +65,12 @@ public partial class EdgeHandle : Window
     private void UpdateLabel() => Counter.Text = _active ? "松开" :
         _temporary.HasValue ? "拖到这里暂存" : _count > 99 ? "99+" : _count.ToString();
 
-    private void Place()
+    private void Place(Screen? preferred = null)
     {
-        var screen = _temporary is { } anchor ? Screens.ScreenFromPoint(anchor) :
-            Screens.All.FirstOrDefault(x => _settings.Screen != null && x.DisplayName == _settings.Screen);
+        var screen = preferred ?? (_temporary is { } anchor ? Screens.ScreenFromPoint(anchor) :
+            Screens.All.Where(x => _settings.Screen != null && x.DisplayName == _settings.Screen)
+                .OrderByDescending(x => x.Bounds.X == _settings.ScreenX && x.Bounds.Y == _settings.ScreenY)
+                .FirstOrDefault());
         screen ??= Screens.Primary;
         if (screen == null) return;
         var size = PixelSize.FromSize(new(Width, Height), screen.Scaling);
@@ -89,6 +94,7 @@ public partial class EdgeHandle : Window
         if (active == _active) return;
         _active = active;
         Surface.Classes.Set("active", active);
+        Glyph.Kind = active ? LucideIconKind.ArrowDownToLine : LucideIconKind.Inbox;
         UpdateLabel();
     }
 
@@ -120,10 +126,11 @@ public partial class EdgeHandle : Window
         var area = screen.WorkingArea;
         var height = (int)(Height * screen.Scaling);
         _settings = _settings with {
-            Screen = screen.DisplayName, LeftEdge = point.X < area.X + area.Width / 2,
+            Screen = screen.DisplayName, ScreenX = screen.Bounds.X, ScreenY = screen.Bounds.Y,
+            LeftEdge = point.X < area.X + area.Width / 2,
             EdgeRatio = Math.Clamp((double)(point.Y - area.Y - height / 2) / Math.Max(1, area.Height - height), 0, 1)
         };
-        Place();
+        Place(screen);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)

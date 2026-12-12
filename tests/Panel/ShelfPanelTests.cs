@@ -357,4 +357,71 @@ public sealed class ShelfPanelTests
         finally { File.Delete(path); }
     }
 
+    [AvaloniaFact]
+    public async Task MixedClipboardShortcutOffersBothFormatsAndKeepsSelection()
+    {
+        using var app = new Fixture();
+        app.AddItems();
+        var clipboard = app.Window.Clipboard!;
+        await clipboard.SetTextAsync("之前的内容");
+        app.KeyStroke(Key.A, RawInputModifiers.Control);
+        app.KeyStroke(Key.C, RawInputModifiers.Control);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+        Assert.True(app.View.IsInteracting);
+        Assert.Equal("之前的内容", await clipboard.TryGetTextAsync());
+        var focus = Assert.IsAssignableFrom<Control>(app.Window.FocusManager!.GetFocusedElement());
+        var popup = TopLevel.GetTopLevel(focus)!;
+        var commands = popup.GetVisualDescendants().OfType<MenuItem>().ToArray();
+        Assert.Contains(commands, c => c.Header as string == "复制 3 个附件");
+        var text = Assert.Single(commands, c => c.Header as string == "复制 2 段文字");
+        Assert.True(text.Focus());
+        popup.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+        popup.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+        await app.Model.PendingTransfer;
+        Assert.Equal(app.Model.Plan().MergedText, await clipboard.TryGetTextAsync());
+        Assert.Equal(5, app.Model.SelectedCount);
+    }
+
+    [AvaloniaFact]
+    public void RightClickMenuRefersToThatRowWithoutChangingSelection()
+    {
+        using var app = new Fixture();
+        app.AddItems();
+        app.Model.Select(app.Model.Rows[1]);
+        var row = app.Model.Rows[2];
+        var button = app.View.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.DataContext == row && b.Flyout is MenuFlyout);
+        var title = app.View.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == row.Title);
+        var point = title.TranslatePoint(new Point(5, 5), app.Window)!.Value;
+        app.Window.MouseDown(point, MouseButton.Right);
+        app.Window.MouseUp(point, MouseButton.Right);
+        app.Window.UpdateLayout();
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        Assert.True(menu.IsOpen);
+        Assert.Same(row, menu.Items.OfType<MenuItem>().First().DataContext);
+        Assert.Same(app.Model.Rows[1], app.Model.Single);
+    }
+
+    [AvaloniaFact]
+    public async Task EditorOwnsClipboardShortcutsAndEscapeDiscardsOnlyItsChanges()
+    {
+        using var app = new Fixture();
+        app.AddItems();
+        var note = app.Model.Rows[1];
+        app.Model.Select(note);
+        app.KeyStroke(Key.F2);
+        var editor = app.View.FindControl<TextBox>("Editor")!;
+        var clipboard = app.Window.Clipboard!;
+        app.KeyStroke(Key.A, RawInputModifiers.Control);
+        app.KeyStroke(Key.C, RawInputModifiers.Control);
+        Assert.Equal(note.Item.Text, await clipboard.TryGetTextAsync());
+        await clipboard.SetTextAsync("未保存的编辑");
+        app.KeyStroke(Key.V, RawInputModifiers.Control);
+        Assert.Equal("未保存的编辑", editor.Text);
+        app.KeyStroke(Key.Escape);
+        Assert.False(app.View.FindControl<Grid>("PreviewPane")!.IsVisible);
+        Assert.Equal(note.Item.Text, app.Model.Single?.Item.Text);
+        Assert.Equal(5, app.Model.Rows.Count);
+    }
+
 }
